@@ -48,7 +48,7 @@ GiggleScope only reads. Besides its own settings and accounts it changes nothing
 
 ## Features
 
-- **Live:** processes grouped by container and service, performance down to single cores, disks and Docker networks
+- **Live:** processes grouped by container and service, performance down to single cores, disks and container networks
 - **Services:** playbacks and downloads of well-known programs, and any other program through a small [description](docs/services.md) of your own
 - **History:** one sample per minute with its main causes
 - **Storage:** ZFS, Btrfs and software RAID with errors, scrubs and the age of snapshots
@@ -67,7 +67,7 @@ GiggleScope only reads. Besides its own settings and accounts it changes nothing
 ## Requirements
 
 - Any Linux distribution with systemd, such as Debian, Ubuntu, Fedora, Red Hat and its relatives, openSUSE or Arch
-- Docker with Compose and cgroup v2, which current distributions have
+- Docker with Compose, or [Podman](docs/installation.md#podman) with podman-compose, and cgroup v2, which current distributions have
 - For more than a trial: a domain and a reverse proxy with HTTPS, for example Traefik, Caddy, nginx or BunkerWeb
 
 GiggleScope looks for things where Linux distributions usually keep them and detects hardware, networks and file systems itself. Nothing depends on a certain brand of processor, folder layout or domain. Where a distribution differs, a [setting](docs/configuration.md) names the place. Systems without the usual folders, such as NixOS, are not supported. Graphics cards and integrated graphics of NVIDIA, Intel and AMD are measured, the latter two not yet tried on real hardware.

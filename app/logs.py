@@ -5,7 +5,8 @@ import subprocess
 import urllib.parse
 import urllib.request
 
-from collector import DOCKER, mask
+import engines
+from collector import mask
 from host import journal
 
 ANSI = re.compile(r"\x1b(?:\[[0-?]*[ -/]*[@-~]|\][^\x07]*\x07|[@-_])|[\x00-\x08\x0b-\x1f\x7f]")
@@ -68,9 +69,9 @@ def demux(raw):
 
 def container(cid, n):
     """(text, credentials to hide) of a container."""
-    with urllib.request.urlopen(f"{DOCKER}/containers/{cid}/json", timeout=10) as r:
+    with engines.ask(cid, "json") as r:
         cfg = json.load(r)["Config"]
-    with urllib.request.urlopen(f"{DOCKER}/containers/{cid}/logs?stdout=1&stderr=1&timestamps=1&tail={n}", timeout=15) as r:
+    with engines.ask(cid, f"logs?stdout=1&stderr=1&timestamps=1&tail={n}", 15) as r:
         raw = r.read(4_000_000)
     text = (raw if cfg.get("Tty") else demux(raw)).decode(errors="replace")
     return text, values(cfg.get("Env"))
@@ -89,5 +90,6 @@ def fetch(kind, ident, n=200):
     rows = []
     for line in text.splitlines():
         t, _, msg = line.partition(" ")
-        rows.append([t[:19] + ("Z" if kind == "container" else t[19:]), hide(ANSI.sub("", msg), known)[:1500]])
+        # Docker writes UTC with nine decimal places, Podman the time of the server with its offset
+        rows.append([re.sub(r"\.\d+", "", t), hide(ANSI.sub("", msg), known)[:1500]])
     return rows

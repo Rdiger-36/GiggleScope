@@ -29,12 +29,43 @@ Adjust `.env`, then run `docker compose up -d`. The one-time code stands in `doc
 | `compose.apt.yml` | pending updates on Debian and Ubuntu |
 | `compose.crowdsec.yml` | CrowdSec and locations of addresses |
 | `compose.selinux.yml` | access on hosts with SELinux, such as Fedora and Red Hat |
+| `compose.podman.yml` | what Podman needs differently, see [Podman](#podman) |
 | `compose.nvidia.yml` | usage of an NVIDIA card, Intel and AMD need no file |
 | `compose.zfs.yml` | state of ZFS pools |
 | `compose.terminal.yml` | terminal in the browser |
 | `compose.build.yml` | builds GiggleScope from the repository instead of pulling the image |
 
 Btrfs, software RAID and Fail2ban need no extra file. For pending updates on Red Hat, Fedora, SUSE and Arch run `sudo scripts/updates-report.sh on`, which lets the host write a report twice a day.
+
+## Podman
+
+Install `podman-compose`, then run the script as root, because only root sees all containers of the server:
+
+```bash
+sudo ./setup.sh
+```
+
+It asks before it switches on `podman.socket`, which tells GiggleScope about the containers, and `podman-restart.service`, which starts containers again after a reboot. `sudo ./setup.sh update`, `terminal` and `uninstall` work the same way. Where this documentation says `docker logs` or `docker exec`, use `sudo podman`.
+
+By hand, `.env` needs `compose.podman.yml` in `COMPOSE_FILE` and `DOCKER_SOCKET=/run/podman/podman.sock`. podman-compose does not read `COMPOSE_FILE` from `.env`, so pass it along:
+
+```bash
+sudo env COMPOSE_FILE=compose.yml:compose.podman.yml:compose.docker.yml podman-compose up -d
+```
+
+Containers of a single user show up with their usage, but only with their id. For name, state and logs this user opens an access of their own. It lets every program on the server read the list and settings of these containers:
+
+```bash
+systemctl --user enable --now podman.socket podman-restart.service
+loginctl enable-linger
+podman run -d --name podman-list --restart always --security-opt label=disable \
+  -e CONTAINERS=1 -e EVENTS=1 -p 127.0.0.1:2376:2375 \
+  -v "$XDG_RUNTIME_DIR/podman/podman.sock:/var/run/docker.sock:ro" docker.io/tecnativa/docker-socket-proxy
+```
+
+Then name both in `.env`: `DOCKER_URL=http://127.0.0.1:2375,http://127.0.0.1:2376`. The same works for Docker and Podman on one server.
+
+Tried with Podman 6.1 on Fedora. NVIDIA cards are not set up automatically there.
 
 ## Reverse proxy
 

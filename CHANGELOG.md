@@ -2,6 +2,19 @@
 
 Every 0.x version is a pre-release. The first stable version will be 1.0.0.
 
+Version 0.2.2
+
+New:
+
+- Podman: containers of root, of single users, in pods and from Quadlet appear like those of Docker, with state, crashes, logs and networks. `docker/setup.sh` sets GiggleScope up with Podman as well
+- `DOCKER_URL` can name several addresses, for example Docker and Podman on the same server
+
+Changed:
+
+- GiggleScope recognizes containers even if it does not run with `cgroup: host`
+
+---
+
 Version 0.2.1
 
 The first public version.

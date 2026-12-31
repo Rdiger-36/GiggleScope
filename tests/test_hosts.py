@@ -60,7 +60,7 @@ class Containers(unittest.TestCase):
     def test_counters(self):
         for group in (f"/system.slice/docker-{ID}.scope", f"/docker/{ID}", f"/custom/{ID}", f"/user.slice/user-1000.slice/user@1000.service/user.slice/docker-{ID}.scope"):
             for inner in ("", "/init"):
-                with mock.patch.object(collector, "read", lambda path, text=f"0::{group}{inner}\n": text if path == "/proc/7/cgroup" else ""):
+                with mock.patch.object(collector.engines, "group", lambda pid, text=f"0::{group}{inner}\n": text if pid == 7 else ""):
                     self.assertEqual(collector.cgroup(ID, 7), f"{collector.HOST}/sys/fs/cgroup{group}/")
 
     def test_networks_outside_the_usual_range(self):

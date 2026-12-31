@@ -16,7 +16,7 @@ from texts import Text
 ENV = config.child_env(DBUS_SYSTEM_BUS_ADDRESS=f"unix:path={ROOT}/run/dbus/system_bus_socket", SYSTEMD_COLORS="0", SYSTEMD_IGNORE_CHROOT="1")
 # Ids of the systemd messages for starting, finished and failed
 STARTING, ENDED = "7d4958e842da4a758f6c1cdc7b36dcc5", ("7ad2d189f7e94e70a38c781354912448", "d9b373ed55a64feb8242e02dbe79a49c")
-OWN = re.compile(r"/(opt|srv|home|root|mnt|media|usr/local)/|\$HOME|\bdocker exec\b")
+OWN = re.compile(r"/(opt|srv|home|root|mnt|media|usr/local)/|\$HOME|\b(?:docker|podman) exec\b")
 DAYS = ["Sundays {0}", "Mondays {0}", "Tuesdays {0}", "Wednesdays {0}", "Thursdays {0}", "Fridays {0}", "Saturdays {0}"]
 MACROS = {"@hourly": "0 * * * *", "@daily": "0 0 * * *", "@midnight": "0 0 * * *", "@weekly": "0 0 * * 0",
           "@monthly": "0 0 1 * *", "@yearly": "0 0 1 1 *", "@annually": "0 0 1 1 *"}
@@ -96,7 +96,7 @@ def norm(cmd):
 
 def title(cmd, path):
     """The name of the script says more than the whole command line. In cron.d the file name helps otherwise."""
-    m = re.search(r"docker exec (?:-\S+ (?:[\w-]+ )?)*([\w.-]+) .*?([\w.-]+\.(?:php|sh|py))", cmd)
+    m = re.search(r"(?:docker|podman) exec (?:-\S+ (?:[\w-]+ )?)*([\w.-]+) .*?([\w.-]+\.(?:php|sh|py))", cmd)
     if m:
         return f"{m[1]}: {m[2]}"
     m = re.search(r"run-parts .*?/etc/(cron\.\w+)", cmd)

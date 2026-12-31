@@ -2,7 +2,7 @@
 
 **English** · [Deutsch](help.de.md)
 
-Commands assume the container name `gigglescope`. The log is the first place to look: `docker logs gigglescope`. It names every setting that cannot be used.
+Commands assume the container name `gigglescope`. The log is the first place to look: `docker logs gigglescope`. With Podman every `docker` becomes `sudo podman`. It names every setting that cannot be used.
 
 ## The page does not open
 
@@ -21,7 +21,7 @@ Commands assume the container name `gigglescope`. The log is the first place to 
 
 Settings, Views names the Compose file a source needs, if this server has something to show. The script adds such files on `./setup.sh`, in a stack the matching lines are uncommented.
 
-- **No containers:** GiggleScope has no access to Docker, `compose.docker.yml` is missing.
+- **No containers:** GiggleScope has no access to Docker or Podman, `compose.docker.yml` is missing. With Podman, `podman.socket` has to run as well.
 - **No updates on Fedora, Red Hat, SUSE or Arch:** `sudo scripts/updates-report.sh on` is missing.
 - **Permission denied on Fedora or Red Hat:** `compose.selinux.yml` is missing.
 - **All visitors have the same address:** `PROXY_CONTAINER` is missing, or the proxy itself sees only one address.

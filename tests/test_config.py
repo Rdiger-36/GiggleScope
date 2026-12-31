@@ -63,7 +63,7 @@ class Documentation(unittest.TestCase):
 
     def test_example_uses_known_names(self):
         import services
-        known = {*config.SETTINGS, *config.SECRETS, "COMPOSE_FILE", "GIGGLESCOPE_VERSION", "TERMINAL_PORT", "TERMINAL_USER", "TZ"} | {f"{s[0].upper()}_URL" for s in services.kinds()}
+        known = {*config.SETTINGS, *config.SECRETS, "COMPOSE_FILE", "DOCKER_SOCKET", "GIGGLESCOPE_VERSION", "TERMINAL_PORT", "TERMINAL_USER", "TZ"} | {f"{s[0].upper()}_URL" for s in services.kinds()}
         with open(os.path.join(ROOT, "docker", ".env.example")) as f:
             names = set(re.findall(r"^#?([A-Z][A-Z0-9_]*)=", f.read(), re.M))
         self.assertEqual(names - known, set())

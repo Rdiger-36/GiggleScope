@@ -12,7 +12,7 @@ import sys
 
 import texts
 
-VERSION = "0.2.1"
+VERSION = "0.2.2"
 BUILD = os.environ.get("GIGGLESCOPE_BUILD", "")   # set by the publish workflow, empty for an image somebody built
 
 
@@ -26,6 +26,11 @@ def url(v):
     if not re.fullmatch(r"https?://[^\s/]+(/\S*)?", v.strip()):
         raise ValueError("expected an address such as http://host:1234")
     return v.strip().rstrip("/")
+
+
+def urls(v):
+    """One or more addresses."""
+    return tuple(dict.fromkeys(url(x) for x in v.split(",") if x.strip())) or (url(v),)
 
 
 def port(v):
@@ -192,7 +197,7 @@ SETTINGS = {
     "QUIET_REQUESTS": (words, ""),
     "VISIT_DAYS": (positive, "7"),
     # Host
-    "DOCKER_URL": (url, "http://127.0.0.1:2375"),
+    "DOCKER_URL": (urls, "http://127.0.0.1:2375"),
     "NICS": (words, ""),
     "MOUNTS": (pairs, ""),
     "HOST_IPS": (addresses, ""),

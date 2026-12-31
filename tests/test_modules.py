@@ -30,7 +30,7 @@ def loops(make):
     def start(thread):
         """Notes the query instead of starting the thread."""
         args = thread._args
-        seen.append(args[0].__name__ if args else thread._target.__name__)
+        seen.append(args[0].__name__ if args and callable(args[0]) else thread._target.__name__)
     with mock.patch.object(threading.Thread, "start", start):
         obj = make()
     return obj, set(seen)

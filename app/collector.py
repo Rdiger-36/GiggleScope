@@ -1,16 +1,15 @@
 """Measures host, processes, containers and GPU. Only reads, changes nothing."""
 import ipaddress
-import json
 import os
 import re
 import socket
 import subprocess
 import threading
 import time
-import urllib.request
 from collections import deque
 
 import config
+import engines
 import graphics
 from access import rule_hosts
 from host import ROOT as HOST, cron_unit
@@ -18,7 +17,6 @@ from mounts import Mounts
 from texts import Text
 
 CRON = cron_unit()
-DOCKER = config.DOCKER_URL
 TICK = os.sysconf("SC_CLK_TCK")
 PAGE = os.sysconf("SC_PAGE_SIZE")
 NCPU = os.cpu_count() or 1
@@ -50,7 +48,7 @@ DOCKER_NETS = config.DOCKER_NETS
 HOST_IPS = config.HOST_IPS or host_addresses()
 
 # Readable names for system services, the rest keep the name of their systemd unit
-UNITS = {"smbd.service": Text("File sharing (Samba)"), "netatalk.service": Text("File sharing (AFP)"), "docker.service": "Docker", "containerd.service": "Docker (containerd)",
+UNITS = {"smbd.service": Text("File sharing (Samba)"), "netatalk.service": Text("File sharing (AFP)"), "docker.service": "Docker", "podman.service": "Podman", "containerd.service": "Docker (containerd)",
          "smb.service": Text("File sharing (Samba)"), "ssh.service": "SSH", "sshd.service": "SSH", CRON: Text("Scheduled tasks (cron)"), "crowdsec.service": "CrowdSec", "init.scope": "systemd",
          "sign-ins": Text("Sign-ins (SSH, terminal)")}
 # Mixed groups: only the process tells what is running here
@@ -99,9 +97,9 @@ def temperatures(root="/sys/class/hwmon"):
 
 
 def cgroup(cid, pid=0):
-    """Folder with the counters of a container. The kernel names it for every process, whatever driver or parent Docker uses."""
+    """Folder with the counters of a container. The kernel names it for every process, whatever engine, driver or parent it has."""
     base = HOST + "/sys/fs/cgroup"
-    if m := re.search(rf"^0::(/\S*{cid}[^/\s]*)", read(f"/proc/{pid}/cgroup"), re.M):
+    if m := re.search(rf"^0::(/\S*{cid}[^/\s]*)", engines.group(pid), re.M):
         return f"{base}{m[1]}/"
     scope = f"{base}/system.slice/docker-{cid}.scope/"
     return scope if os.path.isdir(scope) else f"{base}/docker/{cid}/"
@@ -356,23 +354,21 @@ class Collector:
 
     def poll_docker(self):
         """Reads the running containers."""
-        try:
-            with urllib.request.urlopen(DOCKER + "/containers/json", timeout=8) as r:
-                data = json.load(r)
-        except Exception as e:
-            self.docker_error = str(e)
-            return
-        self.docker_error = ""
-        out = {}
+        data, errors = engines.listing()
+        self.docker_error = ", ".join(sorted({engines.name(url) for url in errors}))
+        # What an engine that does not answer ran last stays
+        out = {k: c for k, c in self.containers.items() if c["engine"] in errors}
         learn([n for c in data for n in ((c.get("NetworkSettings") or {}).get("Networks") or {}).values()])
         for c in data:
             labels = c.get("Labels") or {}
             nets = (c.get("NetworkSettings") or {}).get("Networks") or {}
+            mode = (c.get("HostConfig") or {}).get("NetworkMode", "")
             out[c["Id"]] = {
-                "name": c["Names"][0].lstrip("/"), "image": c["Image"], "status": c["Status"],
+                "engine": c["Engine"], "name": c["Names"][0].lstrip("/"), "image": c["Image"], "status": c["Status"],
                 "hosts": sorted(rule_hosts(labels)), "stack": labels.get("com.docker.compose.project", ""),
-                "netmode": (c.get("HostConfig") or {}).get("NetworkMode", ""),
-                "nets": [{"name": k, "id": n.get("NetworkID", ""), "ip": n["IPAddress"]} for k, n in nets.items() if n.get("IPAddress")],
+                "netmode": mode,
+                "nets": [{"name": k, "id": n.get("NetworkID", ""), "ip": n["IPAddress"]} for k, n in nets.items()
+                         if n.get("IPAddress") and not mode.startswith("container:")],   # Podman repeats the network of a pod for all its containers
                 "ips": [n.get("IPAddress") for n in nets.values() if n.get("IPAddress")],
                 "ports": sorted({f"{p.get('IP', '')}:{p['PublicPort']}→{p['PrivatePort']}/{p['Type']}"
                                  for p in c.get("Ports") or [] if p.get("PublicPort") and ":" not in p.get("IP", "")}),
@@ -386,12 +382,14 @@ class Collector:
         m = self.meta.get(pid)
         if m and m["start"] == start and m["comm"] == comm:
             return m
-        cg = read(f"/proc/{pid}/cgroup")
-        d = re.search(r"/(?:docker-)?([0-9a-f]{64})(?:\.scope)?(?:/|$)", cg, re.M)
+        cg = engines.group(pid)
+        cid = engines.container_id(cg)
         if ppid == 2 or pid == 2:
             kind, group = "kernel", "kernel"
-        elif d:
-            kind, group = "container", d.group(1)
+        elif cid:
+            kind, group = "container", cid
+        elif comm in engines.HELPERS or comm in engines.FORWARDERS and comm != "docker-proxy":
+            kind, group = "system", "podman.service"
         else:
             kind = "system"
             unit = cg.strip().split("/")[-1] if cg else ""
@@ -454,8 +452,8 @@ class Collector:
     def _host_traffic(self, procs, dt):
         """Adds traffic and remote device to processes in the host network."""
         hostmode = {k for k, c in self.containers.items() if c["netmode"] == "host"}
-        # docker-proxy only passes on traffic that already counts for the container
-        mine = {p["pid"]: p for p in procs if (p["kind"] == "system" or p["group"] in hostmode) and p["name"] != "docker-proxy"}
+        # These only pass on traffic that already counts for the container
+        mine = {p["pid"]: p for p in procs if (p["kind"] == "system" or p["group"] in hostmode) and p["name"] not in engines.FORWARDERS}
         for pid, t in self.hostnet.read(dt, mine, self.prefixes).items():
             p = mine[pid]
             p.update(rx=t["rx"], tx=t["tx"], scopes=t["scopes"])
@@ -500,7 +498,7 @@ class Collector:
             if g["kind"] != "container":
                 if key.endswith(".service"):
                     # The sum misses short-lived processes, the cgroup of the service includes them
-                    use = re.search(r"usage_usec (\d+)", read(f"/sys/fs/cgroup/system.slice/{key}/cpu.stat"))
+                    use = re.search(r"usage_usec (\d+)", read(f"{HOST}/sys/fs/cgroup/system.slice/{key}/cpu.stat"))
                     if use:
                         cur[key] = (0, int(use[1]), None)
                         if key in self.prev_c:

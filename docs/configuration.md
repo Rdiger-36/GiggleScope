@@ -145,11 +145,11 @@ After `visits` is switched off, stored visits are still deleted once they are ol
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `DOCKER_URL` | `http://127.0.0.1:2375` | Docker API. Use a socket proxy that allows reading only. |
+| `DOCKER_URL` | `http://127.0.0.1:2375` | API of Docker or Podman, several separated by commas. Use a socket proxy that allows reading only. |
 | `NICS` | detected | Network ports to measure. Detected are all ports with real hardware. |
 | `MOUNTS` | detected | File systems to show, as `name=path`. Detected is one per drive and ZFS pool, without network drives and `/boot`. A ZFS dataset includes everything below it. |
 | `HOST_IPS` | detected | IPv4 addresses of the server itself. |
-| `DOCKER_NETS` | `172.16.0.0/12,127.0.0.0/8,::1/128` | Networks that count as internal. Networks of Docker on this server are added by themselves. |
+| `DOCKER_NETS` | `172.16.0.0/12,127.0.0.0/8,::1/128` | Networks that count as internal. Networks of the containers on this server are added by themselves. |
 | `DOCKER_NETS_V6` | `fd00::/16` | IPv6 networks of Docker that count as internal for visits. |
 | `PORT_NAMES` | `22=SSH` | Names for ports of the host, as `port=name`. |
 | `ROUTER_IP` | empty | Router that knows device names. While empty, names are not looked up. |

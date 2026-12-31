@@ -1,9 +1,9 @@
-# Access to Docker that can only read. GiggleScope never sees the Docker socket itself.
+# Access to Docker or Podman that can only read. GiggleScope never sees the socket itself.
 # Not needed if a socket proxy is running already, then point DOCKER_URL to it.
 services:
   docker-proxy:
     container_name: ${CONTAINER_NAME:-gigglescope}-docker
-    image: tecnativa/docker-socket-proxy:latest
+    image: docker.io/tecnativa/docker-socket-proxy:latest
     restart: unless-stopped
     read_only: true
     environment:
@@ -11,7 +11,7 @@ services:
       EVENTS: 1       # restarts and crashes
       POST: 0         # nothing can be started, stopped or changed
     volumes:
-      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - ${DOCKER_SOCKET:-/var/run/docker.sock}:/var/run/docker.sock:ro   # Podman: /run/podman/podman.sock
     tmpfs: [/run, /tmp]
     ports:
       - "127.0.0.1:${DOCKER_PROXY_PORT:-2375}:2375"   # this server only, never open it to the network

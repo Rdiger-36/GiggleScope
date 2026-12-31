@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Sets up GiggleScope with Docker Compose: asks two questions, detects the rest, writes .env and starts. Needs no sudo.
+# Sets up GiggleScope with Docker Compose: asks two questions, detects the rest, writes .env and starts. Needs no sudo,
+# except with Podman, which only shows root the containers of the whole server.
 #   setup.sh             first setup
 #   setup.sh terminal    adds the terminal in the browser
 #   setup.sh update      fetches the newest version and starts it
@@ -28,6 +29,30 @@ sure() {
   local a
   read -r -p "$1 [y/N]: " a || fail "no input."
   [[ $a =~ ^[JjYy] ]]
+}
+
+# Podman understands the commands of Docker. Without Docker every docker below means Podman
+ENGINE=docker
+choose_engine() {
+  if command -v docker >/dev/null && ! docker --version 2>/dev/null | grep -qi podman; then return; fi
+  command -v podman >/dev/null || return 0
+  ENGINE=podman
+  docker() { podman "$@"; }
+}
+
+# Compose with the settings of .env. podman-compose does not take the list of files and the name of the project from there
+compose() {
+  local files name
+  files=$(setting COMPOSE_FILE); name=$(setting COMPOSE_PROJECT_NAME)
+  [ "$ENGINE" = docker ] || export COMPOSE_FILE="${files:-compose.yml}" COMPOSE_PROJECT_NAME="${name:-gigglescope}" PODMAN_COMPOSE_WARNING_LOGS=false
+  docker compose "$@"
+}
+
+# The home folder of whoever called sudo
+home() {
+  local h=""
+  [ -z "${SUDO_USER:-}" ] || h=$(getent passwd "$SUDO_USER" | cut -d: -f6)
+  echo "${h:-$HOME}"
 }
 
 # One value from .env, quotes removed
@@ -65,7 +90,7 @@ overlap() {
 used_nets() {
   local ids; ids=$(docker network ls -q)
   # shellcheck disable=SC2086  # one argument per network
-  { docker network inspect $ids --format '{{range .IPAM.Config}}{{.Subnet}} {{end}}'; ip -4 route 2>/dev/null || true; } |
+  { docker network inspect $ids --format "{{range $([ "$ENGINE" = podman ] && echo .Subnets || echo .IPAM.Config)}}{{.Subnet}} {{end}}"; ip -4 route 2>/dev/null || true; } |
     tr ' ' '\n' | grep -E '^[0-9]+(\.[0-9]+){3}/[0-9]+$' | sort -u
 }
 
@@ -135,11 +160,30 @@ crowdsec_data() {
 
 # Everything that would fail later with a message nobody understands
 check_server() {
+  if [ "$ENGINE" = podman ]; then check_podman; return; fi
   command -v docker >/dev/null || fail "Docker is missing."
   docker info >/dev/null 2>&1 || fail "Docker does not answer. Is it running, and may your user use it (group docker)?"
   docker compose version >/dev/null 2>&1 || fail "Docker Compose is missing (docker compose version)."
   [ "$(docker info -f '{{.CgroupVersion}}')" = 2 ] || fail "GiggleScope needs cgroup v2, this server still uses v1."
   [ -d /run/systemd/system ] || say "Note: this system does not use systemd. Tasks, services and parts of the logs stay empty."
+}
+
+# The same for Podman. Its interface and the start of containers after a reboot are services that are off by default
+check_podman() {
+  local s
+  [ "$(id -u)" = 0 ] || fail "With Podman this needs root: sudo $0. Without it GiggleScope would only see your own containers."
+  podman compose version >/dev/null 2>&1 || fail "Compose is missing for Podman. Install podman-compose."
+  [ "$(podman info -f '{{.Host.CgroupsVersion}}')" = v2 ] || fail "GiggleScope needs cgroup v2, this server still uses v1."
+  [ -d /run/systemd/system ] || fail "With Podman GiggleScope needs systemd."
+  for s in podman.socket podman-restart.service; do
+    systemctl is-enabled --quiet "$s" 2>/dev/null && continue
+    yes "Switch on $s? $([ "$s" = podman.socket ] && echo "GiggleScope reads the list of containers through it." || echo "It starts containers again after a reboot, all that are set to always restart.")" || {
+      [ "$s" != podman.socket ] || fail "Without podman.socket there are no containers to show."
+      continue
+    }
+    if [ "$s" = podman.socket ]; then systemctl enable --now "$s"; else systemctl enable "$s"; fi
+  done
+  systemctl start podman.socket
 }
 
 # Up to 0.1.3 .env and services lay one folder higher
@@ -158,17 +202,21 @@ adopt() {
 start() {
   local name code="" state="" i
   name=$(setting CONTAINER_NAME); name=${name:-gigglescope}
-  docker compose up -d
+  compose up -d
   for i in $(seq 60); do
     code=$(docker logs "$name" 2>&1 | sed -n 's/.*one-time code \([^,]*\),.*/\1/p' | tail -1)
-    state=$(docker inspect -f '{{.State.Status}} {{.State.Health.Status}}' "$name")
+    if [ "$ENGINE" = docker ]; then
+      state=$(docker inspect -f '{{.State.Status}} {{.State.Health.Status}}' "$name")
+    elif busy "$(setting BIND)" "$(setting PORT)"; then
+      state="running healthy"   # Podman checks for the first time after a minute, so ask the page
+    fi
     if [ -n "$code" ] || [ "$state" = "running healthy" ]; then break; fi
-    [ "$i" -lt 60 ] || fail "GiggleScope does not start. The reason: docker logs $name"
+    [ "$i" -lt 60 ] || fail "GiggleScope does not start. The reason: $ENGINE logs $name"
     sleep 1
   done
   say ""
   say "GiggleScope is running: $(address)"
-  [ -z "$code" ] || say "One-time code for the setup: $code (valid for 30 minutes, docker restart $name creates a new one)"
+  [ -z "$code" ] || say "One-time code for the setup: $code (valid for 30 minutes, $ENGINE restart $name creates a new one)"
 }
 
 # Where to open the page
@@ -216,13 +264,14 @@ first() {
     done
   fi
 
+  [ "$ENGINE" = docker ] || parts=$parts:compose.podman.yml
   port=$(free_port "$bind" 8420)
   if ! docker_api "$api"; then
     api=$(free_port 127.0.0.1 "$api"); parts=$parts:compose.docker.yml; own=1
   fi
   if [ -r /var/lib/dpkg/status ] && [ -d /etc/apt ]; then parts=$parts:compose.apt.yml; fi
   if [ -e /dev/zfs ]; then parts=$parts:compose.zfs.yml; fi
-  if [ -e /dev/nvidia0 ] && [ -e /dev/nvidiactl ] && [ -e /dev/nvidia-uvm ] && docker info -f '{{json .Runtimes}}' | grep -q nvidia; then parts=$parts:compose.nvidia.yml; fi
+  if [ -e /dev/nvidia0 ] && [ -e /dev/nvidiactl ] && [ -e /dev/nvidia-uvm ] && [ "$ENGINE" = docker ] && docker info -f '{{json .Runtimes}}' | grep -q nvidia; then parts=$parts:compose.nvidia.yml; fi
   if [ "$(cat /sys/fs/selinux/enforce 2>/dev/null)" = 1 ]; then parts=$parts:compose.selinux.yml; fi
   crowdsec=$(crowdsec_data)
   [ -z "$crowdsec" ] || parts=$parts:compose.crowdsec.yml
@@ -232,7 +281,7 @@ first() {
   say "  Page       ${domain:+https://}${domain:-only on this server}"
   say "  Listens    $bind:$port"
   say "  Proxy      ${proxy:-without a container}"
-  say "  Docker     $([ -n "$own" ] && echo "own access that may only read" || echo "existing access on port $api")"
+  say "  $([ "$ENGINE" = podman ] && echo Podman || echo Docker)     $([ -n "$own" ] && echo "own access that may only read" || echo "existing access on port $api")"
   say "  Parts      $(tr ':' ' ' <<< "$parts" | sed 's/compose\.yml//; s/compose\.//g; s/\.yml//g; s/^ *//')"
   say ""
   yes "Save the settings and start?" || { say "Nothing changed."; exit 0; }
@@ -246,6 +295,7 @@ first() {
   put PUBLIC_URL "${domain:+https://}$domain"
   put PROXY_CONTAINER "$proxy"
   put DOCKER_URL "http://127.0.0.1:$api"
+  [ -z "$own" ] || [ "$ENGINE" = docker ] || put DOCKER_SOCKET /run/podman/podman.sock
   [ -z "$own" ] || [ "$api" = 2375 ] || put DOCKER_PROXY_PORT "$api"
   [ -z "$crowdsec" ] || put CROWDSEC_DATA "$crowdsec"
   [ "$name" = gigglescope ] || { put COMPOSE_PROJECT_NAME "$name"; put CONTAINER_NAME "$name"; }
@@ -257,7 +307,7 @@ first() {
     say "If it does not get through, the firewall of this server usually blocks port $port."
     [ "$choice" != o ] || say "The port is now open in the home network. Allow it in the firewall for the proxy only, and never forward it on the router."
   else
-    say "From another computer: ssh -L $port:127.0.0.1:$port $(id -un)@${HOSTNAME:-server}, then open the address above in the browser."
+    say "From another computer: ssh -L $port:127.0.0.1:$port ${SUDO_USER:-$(id -un)}@${HOSTNAME:-server}, then open the address above in the browser."
   fi
 }
 
@@ -286,7 +336,7 @@ terminal() {
 
 update() {
   [ -e .env ] || fail "Set up GiggleScope first: $0"
-  docker compose pull --ignore-buildable
+  if [ "$ENGINE" = podman ]; then compose pull; else compose pull --ignore-buildable; fi
   start
 }
 
@@ -309,8 +359,9 @@ dependents() {
 }
 
 uninstall() {
-  local name project volumes others keys=~/.ssh/authorized_keys all="" v
+  local name project volumes others keys all="" v
   [ -e .env ] || fail "Nothing is set up here."
+  keys=$(home)/.ssh/authorized_keys
   name=$(setting CONTAINER_NAME); name=${name:-gigglescope}
   project=$(setting COMPOSE_PROJECT_NAME); project=${project:-gigglescope}
   volumes=$(docker volume ls -q --filter "label=com.docker.compose.project=$project")
@@ -329,11 +380,11 @@ uninstall() {
   fi
 
   if [ -n "$all" ]; then
-    docker compose down --remove-orphans --rmi all
+    compose down --remove-orphans --rmi all
     for v in $volumes; do docker volume rm "$v" >/dev/null; done
     rm -f .env
   else
-    docker compose down --remove-orphans
+    compose down --remove-orphans
   fi
 
   say ""
@@ -345,7 +396,7 @@ uninstall() {
   if [ -n "$all" ]; then
     say "GiggleScope is removed. Only this folder is left, with your own descriptions in services. You can delete it."
   else
-    say "The containers are removed, data and .env are still there. Start again: docker compose up -d"
+    say "The containers are removed, data and .env are still there. Start again: $([ "$ENGINE" = podman ] && echo "sudo ./setup.sh update" || echo "docker compose up -d")"
   fi
   [ ! -e /etc/systemd/system/gigglescope-updates.timer ] || say "The report about updates is still running: sudo ../scripts/updates-report.sh off"
   say "Remove the domain and its forwarding in the reverse proxy yourself."
@@ -356,6 +407,7 @@ main() {
   case "${1:-}" in
     -h|--help|help) sed -n '2,6s/^# *//p' setup.sh; exit 0 ;;
   esac
+  choose_engine
   check_server
   adopt
   case "${1:-}" in

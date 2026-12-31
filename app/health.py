@@ -14,9 +14,10 @@ from concurrent.futures import ThreadPoolExecutor
 import access
 import backups
 import config
+import engines
 import modules
 import storage
-from collector import DOCKER, read
+from collector import read
 from tasks import systemctl
 from texts import Text
 
@@ -88,7 +89,8 @@ class Health:
         jobs += [(self._sites, config.SITES_EVERY)] if modules.on("websites") else [(self._known, config.SITES_EVERY)] if modules.on("visits") else []
         for fn, every in jobs:
             threading.Thread(target=self._loop, args=(fn, every), daemon=True).start()
-        threading.Thread(target=self._events, daemon=True).start()
+        for url in config.DOCKER_URL:
+            threading.Thread(target=self._events, args=(url,), daemon=True).start()
 
     def _loop(self, fn, every):
         """Repeats a query and notes when it fails."""
@@ -144,15 +146,16 @@ class Health:
     # ---------- Containers ----------
     def _containers(self):
         """All containers, stopped ones with exit code and time."""
-        with urllib.request.urlopen(DOCKER + "/containers/json?all=1", timeout=10) as r:
-            data = json.load(r)
+        data, errors = engines.listing(stopped=True)
+        if errors:
+            raise OSError(next(iter(errors.values())))
         out, now = [], time.time()
         for c in data:
             cid, name, state = c["Id"], c["Names"][0].lstrip("/"), c["State"]
             key = (state, c["Status"].split(" ")[0])
             old = self.info.get(cid)
             if state != "running" and (not old or old["key"] != key):
-                with urllib.request.urlopen(f"{DOCKER}/containers/{cid}/json", timeout=10) as r:
+                with engines.ask(cid, "json") as r:
                     d = json.load(r)
                 end = re.match(r"(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d)", d["State"].get("FinishedAt", ""))
                 old = self.info[cid] = {"key": key, "exit": d["State"].get("ExitCode"), "oom": d["State"].get("OOMKilled"),
@@ -173,21 +176,21 @@ class Health:
         for cid in set(self.info) - {c["Id"] for c in data}:
             del self.info[cid]
 
-    def _events(self):
-        """Follows the container events of Docker."""
+    def _events(self, url):
+        """Follows the container events of an engine."""
         q = urllib.parse.urlencode({"filters": json.dumps({"type": ["container"], "event": ["die", "oom", "kill"]})})
         while True:
             try:
-                with urllib.request.urlopen(f"{DOCKER}/events?{q}", timeout=3600) as r:
+                with urllib.request.urlopen(f"{url}/events?{q}", timeout=3600) as r:
                     for line in r:
                         d = json.loads(line)
-                        self._event(d.get("Action"), d["Actor"]["Attributes"].get("name", "?"), d.get("time") or time.time(), d["Actor"]["Attributes"])
+                        self._event(d.get("Action"), d["Actor"]["Attributes"].get("name", "?"), d.get("time") or time.time(), d["Actor"]["Attributes"], engines.name(url) == "Podman" and d["Actor"]["ID"])
             except (OSError, ValueError, KeyError, http.client.HTTPException):
                 pass
             time.sleep(3)
 
-    def _event(self, action, name, t, attr):
-        """Tells an ordinary stop from a crash."""
+    def _event(self, action, name, t, attr, podman=""):
+        """Tells an ordinary stop from a crash. podman: id of the container if Podman runs it."""
         if action == "kill":
             self.kill[name] = t
         elif action == "oom":
@@ -195,6 +198,16 @@ class Health:
         elif action == "die":
             # docker stop, updates and backups send a signal first, a crash does not
             self.intended[name] = t - self.kill.get(name, 0) < 90
+            if podman and not self.intended[name] and attr.get("exitCode") in ("137", "143"):
+                # podman stop announces nothing, and neither does Podman tell about a lack of memory
+                try:
+                    with engines.ask(podman, "json") as r:
+                        oom = json.load(r)["State"].get("OOMKilled")
+                except (OSError, ValueError, KeyError, http.client.HTTPException):
+                    oom = False   # removed right after it ended
+                if oom:
+                    self._event("oom", name, t, attr)
+                self.intended[name] = not oom
             if not self.intended[name] and attr.get("exitCode") != "0":
                 self.crash[name] = [x for x in self.crash.get(name, []) if t - x < 86400] + [t]
 

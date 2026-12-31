@@ -1,0 +1,18 @@
+# Usage of an NVIDIA card. Needs the NVIDIA Container Toolkit on the host.
+services:
+  gigglescope:
+    environment:
+      NVIDIA_VISIBLE_DEVICES: all
+      NVIDIA_DRIVER_CAPABILITIES: utility
+    # Without this explicit list the container loses the card after systemctl daemon-reload
+    devices:
+      - /dev/nvidia0
+      - /dev/nvidiactl
+      - /dev/nvidia-uvm
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]

@@ -1,0 +1,26 @@
+name: Prowlarr
+every: 60
+secrets:
+  api_key: API key
+headers:
+  X-Api-Key: "{api_key}"
+requests:
+  indexers: /api/v1/indexer
+  stats: /api/v1/indexerstats
+  health: /api/v1/health
+values:
+  - {name: Indexers, count: indexers, where: enable, of: indexers}
+  - {name: Searches, value: "{stats.indexers.*.numberOfQueries|sum}"}
+  - {name: Grabs, value: "{stats.indexers.*.numberOfGrabs|sum}"}
+  - {name: Messages, count: health}
+lists:
+  - from: health
+    title: "{message}"
+    text: System message
+    bad: type == error
+    warn: type != error
+  - from: stats.indexers
+    sort: indexerName
+    title: "{indexerName}"
+    text: "{numberOfQueries} searches · {numberOfFailedQueries} failed"
+    right: "{averageResponseTime|0} ms"

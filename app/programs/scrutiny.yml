@@ -1,0 +1,20 @@
+# Scrutiny: health of the disks. Its answer is an object with one entry per disk
+name: Scrutiny
+every: 300
+requests:
+  disks: /api/summary
+values:
+  - {name: Disks, count: disks.data.summary}
+  - {name: Conspicuous, marked: bad}
+lists:
+  - from: disks.data.summary
+    sort: device.device_name
+    title: "{device.device_name} · {device.model_name}"
+    text: "{smart.power_on_hours|/8766|1} years in use"
+    right: "{smart.temp|0} °C"
+    bad:
+      - smart.risk_category != healthy
+      - smart.reallocated > 0
+      - smart.pending > 0
+      - smart.uncorrectable > 0
+    bad_text: "{smart.power_on_hours|/8766|1} years in use · risk {smart.risk_category} · {smart.reallocated|else 0} replaced, {smart.pending|else 0} waiting, {smart.uncorrectable|else 0} unreadable sectors"

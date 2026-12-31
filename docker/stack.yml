@@ -1,0 +1,105 @@
+# GiggleScope as one file, for Portainer, Dockge, Komodo and everything else that takes a stack.
+# Paste it, change the lines marked with CHANGE, uncomment what fits the server, deploy.
+# Everything else is set on the page. The one-time code for the first sign-in stands in the log of the container gigglescope.
+services:
+  gigglescope:
+    container_name: gigglescope
+    image: ghcr.io/rdiger-36/gigglescope:dev
+    restart: unless-stopped
+    init: true
+    pid: host
+    cgroup: host   # otherwise GiggleScope does not recognize its own container
+    network_mode: host
+    read_only: true
+    environment:
+      TZ: Etc/UTC                                      # CHANGE, for example Europe/Berlin
+      ALLOWED_HOSTS: gigglescope.example.com           # CHANGE, the domain without https
+      PUBLIC_URL: https://gigglescope.example.com      # CHANGE
+      BIND: 127.0.0.1       # CHANGE if the reverse proxy runs in a container: gateway of its network, such as 172.18.0.1
+      PORT: 8420            # CHANGE if something else uses it
+      PROXY_CONTAINER: ""   # CHANGE, name of the container of the reverse proxy
+      DOCKER_URL: http://127.0.0.1:2375
+      TERMINAL_NET: 172.30.242.0/24
+      # NVIDIA_VISIBLE_DEVICES: all          # NVIDIA card
+      # NVIDIA_DRIVER_CAPABILITIES: utility  # NVIDIA card
+    volumes:
+      - history:/data
+      - terminal:/run/terminal:ro
+      # - /etc/apt:/host/etc/apt:ro                # pending updates on Debian and Ubuntu, all three lines
+      # - /var/lib/apt:/host/var/lib/apt:ro
+      # - /var/lib/dpkg:/host/var/lib/dpkg:ro
+      # - /var/lib/crowdsec/data:/crowdsec:ro      # CrowdSec
+    # devices:
+    #   - /dev/zfs          # ZFS
+    #   - /dev/nvidia0      # NVIDIA card, all three lines and the block deploy
+    #   - /dev/nvidiactl
+    #   - /dev/nvidia-uvm
+    # deploy: {resources: {reservations: {devices: [{driver: nvidia, count: all, capabilities: [gpu]}]}}}
+    tmpfs:
+      - /tmp:size=64m
+    mem_limit: 512m
+    cap_drop: [ALL]
+    cap_add:
+      - SYS_PTRACE       # disk usage and connections of other processes
+      - DAC_READ_SEARCH
+    security_opt:
+      - apparmor=unconfined   # otherwise processes outside of Docker cannot be read
+      - no-new-privileges:true
+      # - label=disable       # SELinux, such as Fedora and Red Hat
+
+  # Access to Docker that can only read. Remove it if you have a socket proxy, and point DOCKER_URL to yours
+  docker-proxy:
+    container_name: gigglescope-docker
+    image: tecnativa/docker-socket-proxy:latest
+    restart: unless-stopped
+    read_only: true
+    environment:
+      CONTAINERS: 1
+      EVENTS: 1
+      POST: 0
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    tmpfs: [/run, /tmp]
+    ports:
+      - "127.0.0.1:2375:2375"   # this server only, never open it to the network
+    security_opt: ["no-new-privileges:true", "label=disable"]
+    mem_limit: 64m
+
+  # Terminal in the browser, optional: uncomment from here to END, change the user, deploy, switch it on in Settings, Views.
+  # The first visit creates the key and shows the one command that allows it on the server.
+  # terminal:
+  #   container_name: gigglescope-terminal
+  #   image: ghcr.io/rdiger-36/gigglescope-terminal:dev
+  #   restart: unless-stopped
+  #   init: true
+  #   read_only: true
+  #   environment:
+  #     TZ: Etc/UTC
+  #     KEY_NAME: gigglescope-terminal
+  #     TARGET_NAME: Server
+  #     TARGET_USER: user               # CHANGE, user of the server who signs in
+  #     TARGET_PORT: 22                 # port of SSH
+  #     TARGET_NET: 172.30.242.0/24     # the same network as in the two other places
+  #     TARGET_HOST: ""
+  #   volumes:
+  #     - terminal:/run/terminal
+  #     - terminal-key:/key
+  #     - {type: bind, source: /etc/ssh/ssh_host_ed25519_key.pub, target: /host_key.pub, read_only: true, bind: {create_host_path: false}}
+  #   networks: [terminal]
+  #   cap_drop: [ALL]
+  #   security_opt: ["no-new-privileges:true"]
+  #   mem_limit: 128m
+  #   pids_limit: 64
+  # END
+
+networks:
+  terminal:   # is only created together with the terminal
+    internal: true
+    ipam:
+      config:
+        - subnet: 172.30.242.0/24
+
+volumes:
+  history:        # samples, accounts and settings. Belongs into the backup
+  terminal:
+  terminal-key:

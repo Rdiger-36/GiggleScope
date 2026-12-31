@@ -1,0 +1,15 @@
+# Token: occ config:app:set serverinfo token --value <text of your own>
+name: Nextcloud
+every: 300
+secrets:
+  token: Token of the serverinfo app
+headers:
+  NC-Token: "{token}"
+requests:
+  info: /ocs/v2.php/apps/serverinfo/api/v1/info?format=json
+values:
+  - {name: Version, value: "{info.ocs.data.nextcloud.system.version}"}
+  - {name: Active in the last 5 min, value: "{info.ocs.data.activeUsers.last5minutes}"}
+  - {name: Users, value: "{info.ocs.data.nextcloud.storage.num_users}"}
+  - {name: Files, value: "{info.ocs.data.nextcloud.storage.num_files}"}
+  - {name: Free, value: "{info.ocs.data.nextcloud.system.freespace|bytes}"}

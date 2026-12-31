@@ -1,0 +1,7 @@
+# Pending updates on Debian and Ubuntu: package lists of the host, read only.
+services:
+  gigglescope:
+    volumes:
+      - /etc/apt:/host/etc/apt:ro
+      - /var/lib/apt:/host/var/lib/apt:ro
+      - /var/lib/dpkg:/host/var/lib/dpkg:ro

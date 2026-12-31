@@ -1,0 +1,28 @@
+name: NZBGet
+every: 5
+secrets:
+  user: User name
+  password: Password
+login: [user, password]
+requests:
+  status: /jsonrpc/status
+  queue: /jsonrpc/listgroups
+texts:
+  "true": paused
+  "false": active
+  QUEUED: waiting
+  PAUSED: paused
+  DOWNLOADING: downloading
+  FETCHING: being fetched
+values:
+  - {name: Status, value: "{status.result.DownloadPaused|raw|text}"}
+  - {name: Speed, value: "{status.result.DownloadRate|*8|/1000000|0} Mbit/s"}
+  - {name: Queue, count: queue.result}
+  - {name: Remaining, value: "{status.result.RemainingSizeMB|*1000000|bytes}"}
+lists:
+  - from: queue.result
+    title: "{NZBName}"
+    text: "{Category} · {Status|text}"
+    right: "{RemainingSizeMB|*1000000|bytes}"
+    percent: {left: RemainingSizeMB, total: FileSizeMB}
+    overview: downloads

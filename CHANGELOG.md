@@ -1,0 +1,16 @@
+# Changelog
+
+Every 0.x version is a pre-release. The first stable version will be 1.0.0.
+
+Version 0.2.1
+
+The first public version.
+
+- Processes grouped by container and service, performance of processor, memory, network, disks and graphics, and a history with the main causes
+- Graphics of NVIDIA, Intel and AMD, integrated or as a card. Intel and AMD were not tried on real hardware yet, reports are welcome
+- Playbacks and downloads of well-known programs, and any other program through a small description of your own
+- State of ZFS, Btrfs, software RAID, backups, containers, websites, certificates, tasks and updates, with alerts to your phone
+- CrowdSec, Fail2ban, visits, logs and a terminal, the last three off until you switch them on
+- Local accounts with a second factor, OIDC or the headers of a reverse proxy
+- `docker/setup.sh` for the installation, or `docker/stack.yml` for Portainer, Dockge and similar
+- English and German

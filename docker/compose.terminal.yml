@@ -1,0 +1,49 @@
+# Terminal in a container of its own, so that GiggleScope itself cannot run anything.
+# No port, no internet, only SSH to the server. The first visit creates the key and says how to allow it.
+services:
+  gigglescope:
+    depends_on: [terminal]   # parts are detected at start
+    environment:
+      TERMINAL_NET: ${TERMINAL_NET:-172.30.242.0/24}
+    volumes:
+      - terminal:/run/terminal:ro   # nothing but the socket file of the terminal
+
+  terminal:
+    container_name: ${CONTAINER_NAME:-gigglescope}-terminal
+    image: ghcr.io/rdiger-36/gigglescope-terminal:${GIGGLESCOPE_VERSION:-dev}
+    restart: unless-stopped
+    init: true
+    read_only: true
+    environment:
+      TZ: ${TZ:-Etc/UTC}
+      KEY_NAME: ${CONTAINER_NAME:-gigglescope}-terminal
+      TARGET_NAME: ${TERMINAL_NAME:-Server}
+      TARGET_USER: ${TERMINAL_USER:?set TERMINAL_USER in .env}
+      TARGET_PORT: ${TERMINAL_PORT:-22}
+      TARGET_NET: ${TERMINAL_NET:-172.30.242.0/24}
+      TARGET_HOST: ${TERMINAL_HOST:-}   # empty: first address of the network, which is the server
+    volumes:
+      - terminal:/run/terminal
+      - terminal-key:/key   # the key, encrypted with a passphrase only you know
+      - type: bind          # proves to the terminal that it talks to this server
+        source: /etc/ssh/ssh_host_ed25519_key.pub
+        target: /host_key.pub
+        read_only: true
+        bind:
+          create_host_path: false
+    networks: [terminal]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 128m
+    pids_limit: 64
+
+networks:
+  terminal:
+    internal: true
+    ipam:
+      config:
+        - subnet: ${TERMINAL_NET:-172.30.242.0/24}
+
+volumes:
+  terminal:
+  terminal-key:

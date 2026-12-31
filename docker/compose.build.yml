@@ -1,0 +1,9 @@
+# Builds GiggleScope from the repository instead of pulling it, for development and own changes.
+# The terminal image, from this folder: docker build -t ghcr.io/rdiger-36/gigglescope-terminal:dev terminal
+services:
+  gigglescope:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    image: gigglescope:local
+    pull_policy: build

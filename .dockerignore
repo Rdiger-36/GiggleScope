@@ -1,0 +1,6 @@
+# Only the application belongs in the image
+*
+!app
+!requirements.txt
+**/__pycache__
+**/.DS_Store

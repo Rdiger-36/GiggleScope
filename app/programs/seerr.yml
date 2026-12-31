@@ -1,0 +1,15 @@
+# Seerr, Overseerr and Jellyseerr share this interface
+name: Seerr (Overseerr, Jellyseerr)
+container: seerr
+every: 60
+secrets:
+  api_key: API key
+headers:
+  X-Api-Key: "{api_key}"
+requests:
+  requests: /api/v1/request/count
+values:
+  - {name: Open, value: "{requests.pending}"}
+  - {name: Processing, value: "{requests.processing}"}
+  - {name: Available, value: "{requests.available}"}
+  - {name: Queries, value: "{requests.total}"}

@@ -1,0 +1,22 @@
+# The key needs the permissions server.statistics and server.storage and has to belong to an admin
+name: Immich
+container: immich_server
+every: 300
+secrets:
+  api_key: API key of an admin
+headers:
+  x-api-key: "{api_key}"
+requests:
+  stats: /api/server/statistics
+  storage: /api/server/storage
+values:
+  - {name: Photos, value: "{stats.photos}"}
+  - {name: Videos, value: "{stats.videos}"}
+  - {name: Used, value: "{stats.usage|bytes}"}
+  - {name: Disk, value: "{storage.diskUsagePercentage|0} %"}
+lists:
+  - from: stats.usageByUser
+    sort: userName
+    title: "{userName}"
+    text: "{photos} photos · {videos} videos"
+    right: "{usage|bytes}"

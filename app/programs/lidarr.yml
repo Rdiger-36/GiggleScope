@@ -1,0 +1,26 @@
+name: Lidarr
+every: 15
+secrets:
+  api_key: API key
+headers:
+  X-Api-Key: "{api_key}"
+requests:
+  queue: /api/v1/queue?pageSize=30
+  health: /api/v1/health
+texts:
+  downloading: being downloaded
+  completed: finished
+values:
+  - {name: Queue, value: "{queue.totalRecords}"}
+  - {name: Messages, count: health}
+lists:
+  - from: health
+    title: "{message}"
+    text: System message
+    bad: type == error
+    warn: type != error
+  - from: queue.records
+    title: "{title}"
+    text: "{status|text}"
+    right: "{timeleft}"
+    percent: {left: sizeleft, total: size}

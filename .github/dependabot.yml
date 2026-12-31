@@ -1,0 +1,30 @@
+# Weekly updates for the workflow actions and both base images, grouped and labelled for the release notes.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    labels: [maintenance]
+    commit-message:
+      prefix: chore
+    groups:
+      actions:
+        patterns: ["*"]
+  - package-ecosystem: docker
+    directories: [/docker, /docker/terminal]
+    schedule:
+      interval: weekly
+    labels: [maintenance]
+    commit-message:
+      prefix: chore
+  - package-ecosystem: pip
+    directory: /
+    schedule:
+      interval: weekly
+    labels: [maintenance]
+    commit-message:
+      prefix: chore
+    groups:
+      python:
+        patterns: ["*"]

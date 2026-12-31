@@ -1,0 +1,4 @@
+# For hosts with SELinux, such as Fedora and Red Hat: without this the container may not read the files of the host.
+services:
+  gigglescope:
+    security_opt: [label=disable]

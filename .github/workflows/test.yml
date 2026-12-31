@@ -1,0 +1,76 @@
+name: Tests
+
+on:
+  workflow_call:
+  pull_request:
+  push:
+    branches:
+      - main
+
+# A new push to the same branch makes the previous run pointless.
+concurrency:
+  group: tests-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      # 3.15 is what the Docker image ships.
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: '3.15'
+
+      - name: Lint
+        run: pip install --quiet ruff==0.14.* && ruff check .
+
+      - name: Run tests
+        run: |
+          pip install --quiet -r requirements.txt
+          python3 -m unittest discover -s tests -t . -v
+
+      - name: Check scripts
+        run: |
+          find app/static -name "*.js" -print0 | xargs -0 -n 1 node --check
+          npx --yes prettier@3.10.3 --check "app/static/**/*.js"
+          for f in scripts/*.sh docker/*.sh docker/terminal/*.sh; do bash -n "$f"; done
+
+  image:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Build both images
+        run: |
+          docker build -t gigglescope:test -f docker/Dockerfile .
+          docker build -t gigglescope-terminal:test docker/terminal
+
+      - name: Check the Compose files
+        run: |
+          docker compose -f docker/stack.yml config -q
+          cd docker && cp .env.example .env
+          files=$(printf ':%s' compose.*.yml)
+          TERMINAL_USER=user COMPOSE_FILE="compose.yml$files" docker compose config -q
+
+      # Starts on a plain runner without any service and has to measure and refuse strangers.
+      - name: Start and check
+        run: |
+          docker run -d --name gs --init --pid host --cgroupns host --network host --read-only \
+            --tmpfs /tmp --tmpfs /data --cap-drop ALL --cap-add SYS_PTRACE --cap-add DAC_READ_SEARCH \
+            --security-opt apparmor=unconfined gigglescope:test
+          for _ in $(seq 20); do
+            docker exec gs python3 healthcheck.py && ok=1 && break
+            sleep 2
+          done
+          docker logs gs
+          test "${ok:-0}" = 1
+          test "$(curl -s -o /dev/null -w '%{http_code}' -H 'Host: localhost' http://127.0.0.1:8420/api/now)" = 401
+          docker logs gs 2>&1 | grep -q 'one-time code'

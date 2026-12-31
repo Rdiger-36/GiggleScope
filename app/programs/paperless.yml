@@ -1,0 +1,14 @@
+name: Paperless-ngx
+container: paperless
+every: 60
+secrets:
+  token: API token
+headers:
+  Authorization: "Token {token}"
+requests:
+  stats: /api/statistics/
+values:
+  - {name: Documents, value: "{stats.documents_total}"}
+  - {name: Inbox, value: "{stats.documents_inbox|else 0}"}
+  - {name: Tags, value: "{stats.tag_count}"}
+  - {name: Correspondents, value: "{stats.correspondent_count}"}

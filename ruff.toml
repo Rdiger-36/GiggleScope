@@ -1,0 +1,9 @@
+target-version = "py313"
+line-length = 320
+
+[lint]
+# F: real mistakes. D1: every function has a doc comment.
+select = ["F", "D100", "D101", "D102", "D103"]
+
+[lint.per-file-ignores]
+"tests/*" = ["D102"]

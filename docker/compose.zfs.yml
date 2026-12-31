@@ -1,0 +1,5 @@
+# State of ZFS pools. Reading only: changing a pool would need SYS_ADMIN, which is missing on purpose.
+services:
+  gigglescope:
+    devices:
+      - /dev/zfs

@@ -1,0 +1,7 @@
+cryptography==51.*
+fastapi==0.169.*
+pyjwt==2.*
+pyyaml==6.0.*
+segno==1.6.*
+uvicorn==0.58.*
+websockets==17.*

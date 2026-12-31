@@ -1,0 +1,33 @@
+# GiggleScope sees every process of the host (pid: host, SYS_PTRACE) but interferes nowhere. It writes only to /data.
+# Settings live in .env, see .env.example. Optional parts are separate files, joined through COMPOSE_FILE in .env.
+name: gigglescope   # COMPOSE_PROJECT_NAME in .env overrides it
+
+services:
+  gigglescope:
+    container_name: ${CONTAINER_NAME:-gigglescope}
+    image: ghcr.io/rdiger-36/gigglescope:${GIGGLESCOPE_VERSION:-dev}
+    restart: unless-stopped
+    init: true
+    pid: host
+    cgroup: host   # otherwise GiggleScope does not recognize its own container
+    network_mode: host
+    read_only: true
+    env_file: .env
+    environment:
+      TZ: ${TZ:-Etc/UTC}
+    volumes:
+      - history:/data
+      - ./services:/services:ro   # services described in a file of your own, see docs/services.md in the repository
+    tmpfs:
+      - /tmp:size=64m   # apt needs some room while it compares packages
+    mem_limit: 512m
+    cap_drop: [ALL]
+    cap_add:
+      - SYS_PTRACE       # disk usage and connections of other processes
+      - DAC_READ_SEARCH
+    security_opt:
+      - apparmor=unconfined   # otherwise processes outside of Docker cannot be read
+      - no-new-privileges:true
+
+volumes:
+  history:   # samples, accounts and settings. Belongs into the backup, together with SECRET_KEY if that is set

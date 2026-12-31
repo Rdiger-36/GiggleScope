@@ -1,0 +1,18 @@
+name: AdGuard Home
+container: adguardhome
+every: 30
+secrets:
+  user: User name
+  password: Password
+login: [user, password]
+requests:
+  status: /control/status
+  stats: /control/stats
+texts:
+  "true": on
+  "false": off
+values:
+  - {name: Protection, value: "{status.protection_enabled|raw|text}"}
+  - {name: Queries, value: "{stats.num_dns_queries}"}
+  - {name: Blocked queries, value: "{stats.num_blocked_filtering}"}
+  - {name: Response time, value: "{stats.avg_processing_time|*1000|0} ms"}

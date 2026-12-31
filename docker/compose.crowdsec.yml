@@ -1,0 +1,5 @@
+# Bans, attacks and GeoLite2 files of a CrowdSec installed on the host, read only.
+services:
+  gigglescope:
+    volumes:
+      - ${CROWDSEC_DATA:-/var/lib/crowdsec/data}:/crowdsec:ro

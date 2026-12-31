@@ -1,0 +1,15 @@
+name: Tautulli
+every: 10
+secrets:
+  api_key: API key
+requests:
+  activity: /api/v2?apikey={api_key}&cmd=get_activity
+values:
+  - {name: Streams, value: "{activity.response.data.stream_count|else 0}"}
+  - {name: Transcodes, value: "{activity.response.data.stream_count_transcode|else 0}"}
+  - {name: Bandwidth, value: "{activity.response.data.total_bandwidth|/1000|1|else 0} Mbit/s"}
+lists:
+  - from: activity.response.data.sessions
+    title: "{full_title}"
+    text: "{friendly_name} · {player} · {transcode_decision}"
+    percent: progress_percent

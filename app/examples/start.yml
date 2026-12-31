@@ -1,0 +1,24 @@
+# Name as it appears on the page
+name: My service
+# Seconds between two queries
+every: 30
+
+# Credentials: only their names here, the values go into the fields below
+#secrets:
+#  api_key: API key
+#headers:
+#  X-Api-Key: "{api_key}"
+
+# Which addresses are queried, each with a name
+requests:
+  status: /api/status
+
+# Key figures: paths begin with the name of the query
+#values:
+#  - {name: Active, value: "{status.active}"}
+
+# Lists: paths begin at the single entry
+#lists:
+#  - from: status.items
+#    title: "{name}"
+#    text: "{description}"

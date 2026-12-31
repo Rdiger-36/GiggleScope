@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Documentation
+    url: https://github.com/Rdiger-36/GiggleScope/blob/main/docs/configuration.md
+    about: Every setting, the parts and their sources, and the channels for alerts.
+  - name: Report a vulnerability
+    url: https://github.com/Rdiger-36/GiggleScope/security/advisories/new
+    about: Security problems are reported privately, not as an issue.

@@ -1,0 +1,137 @@
+name: Publish
+
+# Only a tag publishes: vX.Y.Z moves latest, 0.x and a suffix such as -dev.1 mark a pre-release.
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: read
+
+jobs:
+  # Nothing gets published that does not pass, whatever main looked like when the tag was made.
+  test:
+    uses: ./.github/workflows/test.yml
+
+  version:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.check.outputs.version }}
+      names: ${{ steps.check.outputs.names }}
+      prerelease: ${{ steps.check.outputs.prerelease }}
+      image: ${{ steps.check.outputs.image }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Check the tag
+        id: check
+        run: bash scripts/release-tags.sh "$GITHUB_REF_NAME" "$GITHUB_REPOSITORY" >> "$GITHUB_OUTPUT"
+
+  image:
+    needs: [test, version]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      matrix:
+        include:
+          - context: .
+            file: docker/Dockerfile
+            suffix: ''
+            title: GiggleScope
+          - context: docker/terminal
+            file: docker/terminal/Dockerfile
+            suffix: -terminal
+            title: GiggleScope terminal
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up QEMU
+        uses: docker/setup-qemu-action@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Name the image
+        id: names
+        env:
+          IMAGE: ${{ needs.version.outputs.image }}${{ matrix.suffix }}
+          NAMES: ${{ needs.version.outputs.names }}
+          MAIN: ${{ needs.version.outputs.image }}
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          {
+            echo "created=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+            # The terminal image has no use for it and Docker would warn
+            [ "$IMAGE" = "$MAIN" ] && echo "build=BUILD=$IMAGE:$VERSION (${GITHUB_SHA:0:7})"
+            echo "tags<<END"
+            for name in $NAMES; do echo "$IMAGE:$name"; done
+            echo "END"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Build and push
+        uses: docker/build-push-action@v7
+        with:
+          context: ${{ matrix.context }}
+          file: ${{ matrix.file }}
+          push: true
+          platforms: linux/amd64,linux/arm64
+          tags: ${{ steps.names.outputs.tags }}
+          build-args: ${{ steps.names.outputs.build }}
+          labels: |
+            org.opencontainers.image.title=${{ matrix.title }}
+            org.opencontainers.image.description=Read-only task manager for a home server
+            org.opencontainers.image.version=${{ needs.version.outputs.version }}
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.created=${{ steps.names.outputs.created }}
+
+  # Last on purpose: a release must not point at an image that was never built.
+  release:
+    needs: [version, image]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0   # the notes compare with the tag before
+
+      - name: Publish the GitHub release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION: ${{ needs.version.outputs.version }}
+          PRERELEASE: ${{ needs.version.outputs.prerelease }}
+          IMAGE: ${{ needs.version.outputs.image }}
+        run: |
+          set -euo pipefail
+          # A stable version compares with the last stable one, a pre-release with whatever came before it
+          only='^v[0-9]+\.[0-9]+\.[0-9]+$'
+          [ "$PRERELEASE" = true ] && only='^v[0-9]+\.[0-9]+\.[0-9]+'
+          previous="$(git tag --sort=-creatordate | grep -E "$only" | awk -v cur="$GITHUB_REF_NAME" '$0 == cur { seen = 1; next } seen { print; exit }' || true)"
+          # shellcheck disable=SC2016  # the backticks are Markdown
+          {
+            awk -v v="Version $VERSION" '$0 == v { found = 1; next } found && /^---/ { exit } found { print }' CHANGELOG.md
+            printf '\n### Docker\n\n```bash\ndocker pull %s:%s\n```\n\n' "$IMAGE" "$VERSION"
+            [ "$PRERELEASE" = true ] && printf 'This is a pre-release, `:latest` does not point to it.\n\n'
+            gh api "repos/$GITHUB_REPOSITORY/releases/generate-notes" -f tag_name="$GITHUB_REF_NAME" ${previous:+-f previous_tag_name="$previous"} --jq .body || true
+          } > notes.md
+          latest=true; [ "$PRERELEASE" = true ] && latest=false
+          # Running the workflow again for the same tag updates the release
+          if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
+            gh release edit "$GITHUB_REF_NAME" --notes-file notes.md --prerelease="$PRERELEASE" --latest="$latest"
+          else
+            gh release create "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" --notes-file notes.md --prerelease="$PRERELEASE" --latest="$latest"
+          fi

@@ -1,0 +1,92 @@
+name: Bug report
+description: Something does not work as described, a value is wrong, or a source is not found.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time. The fields below are what almost every report ends up needing.
+
+        Before you start, [the views and their limits](https://github.com/Rdiger-36/GiggleScope/blob/main/docs/views.md) and the [open points](https://github.com/Rdiger-36/GiggleScope/blob/main/OPEN.md) list what is known. Security problems are [reported privately](https://github.com/Rdiger-36/GiggleScope/security/advisories/new).
+
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: Settings, Info shows it, as do the first lines of `docker logs gigglescope`. The diagnostics offered there answer most questions below.
+      placeholder: 0.2.0
+    validations:
+      required: true
+
+  - type: input
+    id: distribution
+    attributes:
+      label: Distribution of the server
+      placeholder: Debian 13, Fedora 43, Arch
+    validations:
+      required: true
+
+  - type: dropdown
+    id: part
+    attributes:
+      label: Affected part
+      multiple: true
+      options:
+        - Processes, performance or history
+        - Services
+        - GPU
+        - File systems and snapshots
+        - Backups
+        - Tasks
+        - Websites and certificates
+        - Attack protection
+        - Updates
+        - Alerts
+        - Logs
+        - Visits
+        - Terminal
+        - Sign-in or setup
+        - Other
+    validations:
+      required: true
+
+  - type: input
+    id: programs
+    attributes:
+      label: Programs involved
+      description: For example the reverse proxy, the login service or the backup program, with their versions.
+      placeholder: Traefik 3.6, authentik 2026.10, restic 0.18
+
+  - type: textarea
+    id: what_happened
+    attributes:
+      label: What happened
+      description: What you did and what you saw.
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true
+
+  - type: textarea
+    id: log
+    attributes:
+      label: Log of GiggleScope
+      description: |
+        The output of `docker logs gigglescope`. It lists which parts are on and which sources were found.
+        If a line of another program is misread, add that line as well, anonymised.
+      render: text
+
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before submitting
+      options:
+        - label: I checked the open points and the open issues.
+          required: true
+        - label: I removed or anonymised credentials, addresses, host names and user names from everything above.
+          required: true

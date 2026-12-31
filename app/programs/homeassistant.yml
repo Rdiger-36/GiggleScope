@@ -1,0 +1,21 @@
+# Token: profile of the user in Home Assistant, Security, Long-lived access tokens
+name: Home Assistant
+every: 60
+secrets:
+  token: Long-lived access token
+headers:
+  Authorization: "Bearer {token}"
+requests:
+  config: /api/config
+  states: /api/states
+values:
+  - {name: Version, value: "{config.version}"}
+  - {name: Entities, count: states}
+  - {name: Unavailable, count: states, where: state == unavailable}
+  - {name: Updates, count: states, where: entity_id starts update. and state == on}
+lists:
+  - from: states
+    where: entity_id starts update. and state == on
+    title: "{attributes.title or attributes.friendly_name}"
+    text: "Update from {attributes.installed_version} to {attributes.latest_version}"
+    warn: state == on

@@ -1,0 +1,13 @@
+name: Bazarr
+every: 60
+secrets:
+  api_key: API key
+headers:
+  X-API-KEY: "{api_key}"
+requests:
+  badges: /api/badges
+values:
+  - {name: Episodes without subtitles, value: "{badges.episodes}"}
+  - {name: Movies without subtitles, value: "{badges.movies}"}
+  - {name: Failing providers, value: "{badges.providers}"}
+  - {name: Messages, value: "{badges.status}"}

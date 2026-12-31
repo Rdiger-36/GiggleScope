@@ -15,14 +15,13 @@ import struct
 import subprocess
 import threading
 import time
-import urllib.error
-import urllib.request
 
 import access
 import config
 import modules
 import texts
-from collector import DOCKER, FOUND_NETS, connections, own_prefixes, read, scope_of, sockets
+import engines
+from collector import FOUND_NETS, connections, own_prefixes, read, scope_of, sockets
 from geo import Geo
 from host import ROOT, find, journal
 from logs import clean
@@ -186,8 +185,8 @@ class Visits:
         since = self.pos.get(key) or int((time.time() - DAYS * 86400) * 1e9)
         # Caddy writes its requests to the error output
         errors = key == "auth" or any("caddy" in c["image"] for c in self.col.containers.values() if c["name"] == container)
-        url = f"{DOCKER}/containers/{container}/logs?stdout=1&stderr={int(errors)}&timestamps=1&since={since // 10**9}.{since % 10**9:09d}"
-        with urllib.request.urlopen(url, timeout=60) as r:
+        path = f"logs?stdout=1&stderr={int(errors)}&timestamps=1&since={since // 10**9}.{since % 10**9:09d}"
+        with engines.ask(container, path, 60) as r:
             for f in frames(r):
                 t, _, text = f.partition(" ")
                 try:

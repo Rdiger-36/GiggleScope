@@ -182,7 +182,7 @@ class Alerts:
                 elif a := self.mem.d["alerts"].get(key):   # after a restart the attempts begin again, that is no repair
                     out[key] = (a["sev"], texts.unpack(a["title"]), texts.unpack(a["text"]), 0)
         if self.col.docker_error:
-            out["docker"] = ("bad", Text("Docker does not answer"), Text("The list of containers may be out of date."), 180)
+            out["docker"] = ("bad", Text("{0} does not answer", self.col.docker_error), Text("The list of containers may be out of date."), 180)
         if self.sec:
             out.update(self.security(now))
         m = list(self.minutes)

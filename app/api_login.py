@@ -96,7 +96,7 @@ def gate(request: Request):
     """What the sign-in page may offer."""
     if setup_open():
         accounts.setup_code()
-        return {"setup": True, "ways": [], "container": web.own_name()}
+        return {"setup": True, "ways": [], "container": web.own_name(), "engine": web.own_engine()}
     ways = [w for w in config.LOGIN_WAYS if w == "local" and not accounts.empty() or w == "oidc" and oidc.ready()]
     return {"setup": False, "ways": ways, "denied": web.proxy_name(request)[:80]}
 

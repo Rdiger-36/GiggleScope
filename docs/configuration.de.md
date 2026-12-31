@@ -145,11 +145,11 @@ Nach dem Ausschalten von `visits` werden gespeicherte Zugriffe weiterhin gelösc
 
 | Variable | Vorgabe | Bedeutung |
 |---|---|---|
-| `DOCKER_URL` | `http://127.0.0.1:2375` | Docker-API. Einen Socket-Proxy nutzen, der nur Lesen erlaubt. |
+| `DOCKER_URL` | `http://127.0.0.1:2375` | API von Docker oder Podman, mehrere durch Kommas getrennt. Einen Socket-Proxy nutzen, der nur Lesen erlaubt. |
 | `NICS` | erkannt | Netzwerkanschlüsse, die gemessen werden. Erkannt werden alle mit echter Hardware. |
 | `MOUNTS` | erkannt | Dateisysteme, die gezeigt werden, als `name=pfad`. Erkannt wird eines je Laufwerk und ZFS-Pool, ohne Netzlaufwerke und `/boot`. Ein ZFS-Dataset schließt alles darunter ein. |
 | `HOST_IPS` | erkannt | IPv4-Adressen des Servers selbst. |
-| `DOCKER_NETS` | `172.16.0.0/12,127.0.0.0/8,::1/128` | Netze, die als intern gelten. Netze von Docker auf diesem Server kommen von selbst dazu. |
+| `DOCKER_NETS` | `172.16.0.0/12,127.0.0.0/8,::1/128` | Netze, die als intern gelten. Netze der Container auf diesem Server kommen von selbst dazu. |
 | `DOCKER_NETS_V6` | `fd00::/16` | IPv6-Netze von Docker, die bei Zugriffen als intern gelten. |
 | `PORT_NAMES` | `22=SSH` | Namen für Ports des Servers, als `port=name`. |
 | `ROUTER_IP` | leer | Router, der die Namen der Geräte kennt. Solange er leer ist, werden Namen nicht nachgeschlagen. |

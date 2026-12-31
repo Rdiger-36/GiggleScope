@@ -2,7 +2,7 @@
 
 [English](help.md) · **Deutsch**
 
-Die Befehle gehen vom Containernamen `gigglescope` aus. Zuerst hilft ein Blick ins Protokoll: `docker logs gigglescope`. Es nennt jede Einstellung, die sich nicht verwenden lässt.
+Die Befehle gehen vom Containernamen `gigglescope` aus. Zuerst hilft ein Blick ins Protokoll: `docker logs gigglescope`. Mit Podman wird aus jedem `docker` ein `sudo podman`. Es nennt jede Einstellung, die sich nicht verwenden lässt.
 
 ## Die Seite öffnet sich nicht
 
@@ -21,7 +21,7 @@ Die Befehle gehen vom Containernamen `gigglescope` aus. Zuerst hilft ein Blick i
 
 Einstellungen, Ansichten nennt die Compose-Datei, die eine Quelle braucht, wenn dieser Server etwas zu zeigen hat. Das Skript ergänzt solche Dateien mit `./setup.sh`, in einem Stack kommentiert man die passenden Zeilen ein.
 
-- **Keine Container:** GiggleScope hat keinen Zugang zu Docker, `compose.docker.yml` fehlt.
+- **Keine Container:** GiggleScope hat keinen Zugang zu Docker oder Podman, `compose.docker.yml` fehlt. Bei Podman muss außerdem `podman.socket` laufen.
 - **Keine Updates unter Fedora, Red Hat, SUSE oder Arch:** `sudo scripts/updates-report.sh on` fehlt.
 - **Zugriff verweigert unter Fedora oder Red Hat:** `compose.selinux.yml` fehlt.
 - **Alle Besucher haben dieselbe Adresse:** `PROXY_CONTAINER` fehlt, oder schon der Proxy sieht nur eine Adresse.

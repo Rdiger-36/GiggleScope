@@ -7,7 +7,7 @@ const netSwitch = () =>
     netView === "docker" ? say("As seen by the containers, including traffic among them") : ""
   }</span><span role="group" aria-label="${say("Networks")}">${[
     ["ports", say("Ports")],
-    ["docker", say("Docker networks")],
+    ["docker", say("Container networks")],
   ]
     .map(([k, n]) => `<button type="button" class="mini" data-net="${k}" aria-pressed="${netView === k}">${n}</button>`)
     .join("")}</span></div>`;
@@ -241,7 +241,7 @@ VIEWS.performance = () => {
     gpu: () => `<p class="empty">${say("The graphics card returns no values. The log of the container has hints.")}</p>`,
     net: () =>
       netView === "docker"
-        ? `<div class="head"><b>${say("Network")}</b><span class="muted">${say("Virtual networks of Docker")}</span></div>${netSwitch()}${netList(span)}`
+        ? `<div class="head"><b>${say("Network")}</b><span class="muted">${say("Virtual networks of the containers")}</span></div>${netSwitch()}${netList(span)}`
         : `<div class="head"><b>${say("Network")}</b><span class="muted">${say("Network ports of the server")}</span></div><div>${netSwitch()}${capt(
             legend([
               ["var(--c1)", say("Receive")],

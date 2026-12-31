@@ -6,7 +6,7 @@ services:
     container_name: gigglescope
     image: ghcr.io/rdiger-36/gigglescope:dev
     restart: unless-stopped
-    init: true
+    init: true   # Podman: false
     pid: host
     cgroup: host   # otherwise GiggleScope does not recognize its own container
     network_mode: host
@@ -50,7 +50,7 @@ services:
   # Access to Docker that can only read. Remove it if you have a socket proxy, and point DOCKER_URL to yours
   docker-proxy:
     container_name: gigglescope-docker
-    image: tecnativa/docker-socket-proxy:latest
+    image: docker.io/tecnativa/docker-socket-proxy:latest
     restart: unless-stopped
     read_only: true
     environment:
@@ -58,7 +58,7 @@ services:
       EVENTS: 1
       POST: 0
     volumes:
-      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro   # Podman: /run/podman/podman.sock:/var/run/docker.sock:ro
     tmpfs: [/run, /tmp]
     ports:
       - "127.0.0.1:2375:2375"   # this server only, never open it to the network

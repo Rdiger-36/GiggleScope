@@ -48,7 +48,7 @@ GiggleScope liest nur. Außer den eigenen Einstellungen und Konten ändert es ni
 
 ## Funktionen
 
-- **Live:** Prozesse nach Container und Dienst gruppiert, Leistung bis zum einzelnen Kern, Festplatten und Docker-Netze
+- **Live:** Prozesse nach Container und Dienst gruppiert, Leistung bis zum einzelnen Kern, Festplatten und Container-Netze
 - **Dienste:** Wiedergaben und Downloads bekannter Programme, und jedes andere Programm über eine kleine eigene [Beschreibung](docs/services.de.md)
 - **Verlauf:** ein Messwert pro Minute mit den wichtigsten Verursachern
 - **Speicher:** ZFS, Btrfs und Software-RAID mit Fehlern, Scrubs und dem Alter der Snapshots
@@ -67,7 +67,7 @@ GiggleScope liest nur. Außer den eigenen Einstellungen und Konten ändert es ni
 ## Voraussetzungen
 
 - Eine Linux-Distribution mit systemd, etwa Debian, Ubuntu, Fedora, Red Hat und Verwandte, openSUSE oder Arch
-- Docker mit Compose und cgroup v2, aktuelle Distributionen haben das
+- Docker mit Compose oder [Podman](docs/installation.de.md#podman) mit podman-compose, dazu cgroup v2, aktuelle Distributionen haben das
 - Für mehr als einen Versuch: eine Domain und ein Reverse Proxy mit HTTPS, zum Beispiel Traefik, Caddy, nginx oder BunkerWeb
 
 GiggleScope sucht alles dort, wo Linux-Distributionen es üblicherweise ablegen, und erkennt Hardware, Netze und Dateisysteme selbst. Nichts hängt von einer bestimmten Prozessormarke, Ordnerstruktur oder Domain ab. Wo eine Distribution abweicht, nennt eine [Einstellung](docs/configuration.de.md) den Ort. Systeme ohne die üblichen Ordner, etwa NixOS, werden nicht unterstützt. Gemessen werden Grafikkarten und integrierte Grafik von NVIDIA, Intel und AMD, die letzten beiden noch nicht auf echter Hardware erprobt.

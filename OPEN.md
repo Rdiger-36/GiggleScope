@@ -14,10 +14,11 @@
 - The terminal container, `nvidia-smi` and the programs of ZFS are not covered by tests. Software RAID, authentik, Keycloak and Nginx Proxy Manager were tested with sample data only.
 - The update report was tried on Fedora and openSUSE. Arch was tested with sample output only.
 - With Btrfs and software RAID, snapshots of tools other than snapper are not shown.
-- Traefik log files and other proxies outside Docker cannot be read, the proxy has to run in a container.
+- Traefik log files and other proxies outside a container cannot be read, the proxy has to run in a container.
 - Virtual networks: macvlan and ipvlan were tested with sample data only. Containers without an IPv4 address and networks without a running container and without a bridge do not appear.
 - Services described in a file cannot sign in with a request of their own and do not feed the playbacks on the overview.
-- Podman is not supported. Its containers appear as system services.
+- Podman was tried with version 6.1 and podman-compose on Fedora only. NVIDIA cards need steps of their own there. Podman does not tell when somebody stops a container, so one that ends with an error code after an ordinary stop counts as a crash.
+- LXC, Incus and Kubernetes are not supported. Containers of containerd show up with their id only.
 
 ## Ideas
 

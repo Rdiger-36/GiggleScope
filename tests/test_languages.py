@@ -194,7 +194,7 @@ class Pages(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d, mock.patch.object(alerts.notify, "channels", lambda: ["Gotify"]), mock.patch.object(config, "ALERT_LANGUAGE", "de"), mock.patch.object(threading.Thread, "start"), \
                 mock.patch.object(alerts.modules, "on", lambda name: True), mock.patch.object(alerts.notify, "send", side_effect=lambda *a: sent.append(a) or {}):
             sent, path = [], os.path.join(d, "memory.json")
-            found = {"docker": ("bad", Text("Docker does not answer"), Text("The list of containers may be out of date."), 0)}
+            found = {"docker": ("bad", Text("{0} does not answer", "Docker"), Text("The list of containers may be out of date."), 0)}
             for now, rules in ((1000, found), (1015, found), (5000, {})):
                 memory = alerts.Memory(path)
                 a = alerts.Alerts(None, None, None, memory)

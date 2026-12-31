@@ -152,7 +152,7 @@ const recovery = r =>
 const setup = () =>
   show(
     say("Set up GiggleScope"),
-    `${steps(0)}<p>${say("The one-time code stands in the log of the container:")}</p><code>docker logs ${safe(gate.container)}</code>` +
+    `${steps(0)}<p>${say("The one-time code stands in the log of the container:")}</p><code>${safe(gate.engine)} logs ${safe(gate.container)}</code>` +
       f(
         say("One-time code"),
         "code",

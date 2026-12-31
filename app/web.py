@@ -1,6 +1,7 @@
 """Everything between a request and an answer: who is asking, what they may do, protective headers and limits."""
 import dataclasses
 import ipaddress
+import os
 import re
 from urllib.parse import urlsplit
 
@@ -8,6 +9,7 @@ from fastapi import Depends, HTTPException, Request
 from fastapi.responses import JSONResponse as PlainJSON
 
 import config
+import engines
 import modules
 import texts
 from accounts import Accounts, Limiter, Refused
@@ -58,14 +60,12 @@ def own_name(group=""):
     """Name of the container GiggleScope runs in, for commands a page shows. The usual one while Docker has not answered.
 
     group: control group to read instead of the own one."""
-    if not group:
-        try:
-            with open("/proc/self/cgroup") as f:
-                group = f.read()
-        except OSError:
-            pass
-    own = re.search(r"/(?:docker-)?([0-9a-f]{64})", group)
-    return containers().get(own[1], {}).get("name") or "gigglescope" if own else "gigglescope"
+    return containers().get(engines.container_id(group or engines.group()), {}).get("name") or "gigglescope"
+
+
+def own_engine():
+    """The command of the engine that runs GiggleScope: docker or podman."""
+    return "podman" if os.path.exists("/run/.containerenv") else "docker"
 
 
 def address(c):

@@ -73,6 +73,23 @@ class Setup(unittest.TestCase):
         """Runs code after loading the functions."""
         return subprocess.run(["bash", "-c", f'source "{DOCKER}/setup.sh"; set +e; {code}'], cwd=cwd, capture_output=True, text=True, check=True).stdout.strip()
 
+    def test_podman(self):
+        """Without Docker every command goes to Podman, also if Podman calls itself docker. Compose gets the files from .env."""
+        with tempfile.TemporaryDirectory() as d:
+            def program(name, text):
+                """A command that prints something."""
+                with open(os.path.join(d, name), "w") as f:
+                    f.write("#!/bin/sh\n" + text + "\n")
+                os.chmod(os.path.join(d, name), 0o755)
+            with open(os.path.join(d, ".env"), "w") as f:
+                f.write("COMPOSE_FILE=compose.yml:compose.podman.yml\n")
+            run = 'PATH="$PWD:/usr/bin:/bin"; hash -r; choose_engine; echo $ENGINE; compose up'
+            program("podman", 'echo "podman $* $COMPOSE_FILE $COMPOSE_PROJECT_NAME"')
+            program("docker", 'echo "podman version 6"')
+            self.assertEqual(self.bash(run, d), "podman\npodman compose up compose.yml:compose.podman.yml gigglescope")
+            program("docker", 'echo "Docker $*"')
+            self.assertEqual(self.bash(run, d), "docker\nDocker compose up")
+
     def test_overlapping_networks(self):
         for a, b, want in (("172.30.242.0/24", "172.30.0.0/16", 0), ("172.30.0.0/16", "172.30.242.0/24", 0), ("172.30.242.0/24", "172.30.243.0/24", 1), ("172.30.242.0/24", "0.0.0.0/0", 0)):
             self.assertEqual(self.bash(f"overlap {a} {b}; echo $?"), str(want), (a, b))

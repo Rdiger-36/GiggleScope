@@ -9,6 +9,7 @@ from unittest import mock
 
 from tests import ROOT  # noqa: F401  sets the import path
 import collector
+import engines
 import networks
 
 HEAD = "Iface\tDestination\tGateway\tFlags\tRefCnt\tUse\tMetric\tMask\tMTU\tWindow\tIRTT\n"
@@ -95,7 +96,7 @@ class Containers(unittest.TestCase):
                    "HostConfig": {"NetworkMode": "front"}, "NetworkSettings": {"Networks": {"front": {"NetworkID": "n1", "IPAddress": "172.18.0.2"}, "none": {"IPAddress": ""}}},
                    "Ports": [{"IP": "0.0.0.0", "PrivatePort": 80, "PublicPort": 8080, "Type": "tcp"}], "Mounts": []}]
         col = types.SimpleNamespace(containers={})
-        with mock.patch.object(collector.urllib.request, "urlopen", return_value=io.BytesIO(json.dumps(answer).encode())):
+        with mock.patch.object(engines.urllib.request, "urlopen", return_value=io.BytesIO(json.dumps(answer).encode())):
             collector.Collector.poll_docker(col)
         c = json.loads(json.dumps(col.containers))["a" * 64]
         self.assertEqual((c["hosts"], c["nets"]), (["a.example.com", "b.example.com"], [{"name": "front", "id": "n1", "ip": "172.18.0.2"}]))

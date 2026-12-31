@@ -1,0 +1,9 @@
+# For Podman: it refuses an init process of its own together with pid: host, and may drop the health check of the image.
+services:
+  gigglescope:
+    init: false
+    healthcheck:
+      test: [CMD, python3, healthcheck.py]
+      interval: 60s
+      timeout: 5s
+      start_period: 20s

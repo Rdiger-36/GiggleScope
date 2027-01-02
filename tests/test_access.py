@@ -162,6 +162,22 @@ class Tile(unittest.TestCase):
         self.assertIn('data-title="&quot;&gt;&lt;script&gt;"', body)
         self.assertIn('data-show="cpu disks"', body)
 
+    def test_colors(self):
+        parse = config.SETTINGS["TILE_COLORS"][0]
+        self.assertEqual(parse(" cpu=#AABBCC, tx = #001122"), {"cpu": "#aabbcc", "tx": "#001122"})
+        self.assertEqual(parse(""), {})
+        for bad in ("cpu=red", "cpu=#fff", "disks=#aabbcc", "cpu=#aabbcc;x", "cpu=url(x)", "cpu"):
+            with self.assertRaises(ValueError, msg=bad):
+                parse(bad)
+        with mock.patch.object(config, "PROXY_CONTAINER", "proxy"), mock.patch.object(config, "TILE_COLORS", {"cpu": "#aabbcc", "tx": "#001122"}):
+            self.assertIn('data-colors="cpu=#aabbcc,tx=#001122"', Browser().ask("GET", "/tile", **ADMIN)[1])
+
+    def test_settings_know_the_default_colors(self):
+        css, js = (server.main.read(n).decode() for n in ("tile.css", "settings/base.js"))
+        for name, dark, light in re.findall(r'^  (\w+): \["(#\w{6})", "(#\w{6})"\],$', js, re.M):
+            self.assertEqual(re.findall(rf"--{name}:(#\w{{6}})", css), [dark, light, light], name)
+        self.assertEqual(len(re.findall(r'^  (\w+): \["#', js, re.M)), 5)
+
     def test_address(self):
         self.assertEqual(config.slug(" /my-server/ "), "my-server")
         for bad in ("api", "terminal", "a/b", "app.js", "Groß", "-x", "a" * 41, ""):

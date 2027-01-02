@@ -180,12 +180,19 @@ main.addEventListener(
 main.addEventListener("input", e => {
   const n = e.target.name;
   if (view === "settings" && "mname" in e.target.dataset) return readMounts();
+  if (view === "settings" && e.target.dataset.color) {
+    // Nothing is drawn again here, that would close the color picker
+    e.target.nextElementSibling.hidden = false;
+    return setTileColor(e.target.dataset.color, e.target.value);
+  }
   if (view === "settings" && e.target.matches(".yaml")) {
     dirty.set("+text", e.target.value);
     return checkText(e.target.form);
   }
-  if (view === "settings" && !e.target.form && (D?.fields[n] || D?.secrets[n]) && e.target.type !== "checkbox")
+  if (view === "settings" && !e.target.form && (D?.fields[n] || D?.secrets[n]) && e.target.type !== "checkbox") {
     change(n, e.target.value.trim());
+    if (n === "TILE_LOOK") drawSettings(); // the default colors depend on it
+  }
 });
 main.addEventListener("change", async e => {
   if (view !== "settings") return;
@@ -367,6 +374,12 @@ main.addEventListener("click", e => {
   if ("automounts" in d) {
     change("MOUNTS", "");
     return drawSettings();
+  }
+  if (d.uncolor) {
+    setTileColor(d.uncolor, "");
+    b.previousElementSibling.value = tileColor(d.uncolor);
+    b.hidden = true;
+    return;
   }
   if ("tilekey" in d) {
     if (D.tile_key && !confirm(say("Replace the key? Dashboards with the old one stop showing values."))) return;

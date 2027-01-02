@@ -37,6 +37,7 @@ Eine kleine Seite für ein Dashboard. Einstellungen, Kachel zeigt ihre Adresse, 
 | `TILE_LINK` | leer | Adresse, die ein Klick öffnet. Leer bedeutet GiggleScope selbst. |
 | `TILE_SHOW` | `cpu,mem,gpu,rx,tx,disks,alerts` | Was sie zeigt, `none` für nichts. |
 | `TILE_LOOK` | `dark` | `dark`, `light` oder `auto` für die Einstellung des Geräts. |
+| `TILE_COLORS` | leer | Farben der Graphen, zum Beispiel `cpu=#338ced,tx=#e76624`. Möglich sind `cpu`, `mem`, `gpu`, `rx` und `tx`, was fehlt, behält seine Standardfarbe. |
 
 ## Anmeldung
 

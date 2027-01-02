@@ -41,6 +41,8 @@ function head(title, link) {
   }
 }
 head(SET.title, SET.link);
+// Chosen colors win over those of the style sheet, light and dark
+for (const x of SET.colors.split(",").filter(Boolean)) document.body.style.setProperty("--" + x.split("=")[0], x.split("=")[1]);
 
 /** A small chart without axes. */
 function line(points, i, color, max) {
@@ -78,7 +80,7 @@ function draw(d) {
         "CPU" + (d.temp ? ` · ${d.temp} °C` : ""),
         pct(d.cpu),
         [cpu, `${s.threads} × ${de(s.mhz / 1000, 1)} GHz`],
-        line(p, 1, "var(--c1)", 100),
+        line(p, 1, "var(--cpu)", 100),
       ),
     mem: () =>
       tile(
@@ -88,7 +90,7 @@ function draw(d) {
           `${say("{0} of {1}", de(((d.mem / 100) * s.ram) / 1e9, 1), bytes(s.ram))}`,
           s.swap_total ? `Swap ${bytes(s.swap)}` : say("no swap"),
         ],
-        line(p, 2, "var(--c1)", 100),
+        line(p, 2, "var(--mem)", 100),
       ),
     gpu: () =>
       tile(
@@ -100,10 +102,10 @@ function draw(d) {
               `VRAM ${g.mem_total ? de((g.mem * 1048576) / 1e9, 1) + "/" + bytes(g.mem_total * 1048576) : bytes(g.mem * 1048576)}`,
             ]
           : [say("not readable")],
-        line(p, 5, "var(--c1)", 100),
+        line(p, 5, "var(--gpu)", 100),
       ),
-    rx: () => tile(say("Receive"), mbit(d.rx), [link, `${bytes(s.rx_total)} ${since}`], line(p, 3, "var(--c1)")),
-    tx: () => tile(say("Send"), mbit(d.tx), [link, `${bytes(s.tx_total)} ${since}`], line(p, 4, "var(--c2)")),
+    rx: () => tile(say("Receive"), mbit(d.rx), [link, `${bytes(s.rx_total)} ${since}`], line(p, 3, "var(--rx)")),
+    tx: () => tile(say("Send"), mbit(d.tx), [link, `${bytes(s.tx_total)} ${since}`], line(p, 4, "var(--tx)")),
   };
   const now = Object.keys(tiles).filter(k => shown.includes(k) && (k !== "gpu" || g)); // a server without a graphics card has no such field
   $("#load").className = "n" + now.length;

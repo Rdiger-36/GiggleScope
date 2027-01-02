@@ -37,6 +37,7 @@ A small page for a dashboard. Settings, Tile shows its address, a preview and th
 | `TILE_LINK` | empty | Address a click opens. While empty, GiggleScope itself. |
 | `TILE_SHOW` | `cpu,mem,gpu,rx,tx,disks,alerts` | What it shows, `none` for nothing. |
 | `TILE_LOOK` | `dark` | `dark`, `light` or `auto` for the setting of the device. |
+| `TILE_COLORS` | empty | Colors of the charts, for example `cpu=#338ced,tx=#e76624`. Possible are `cpu`, `mem`, `gpu`, `rx` and `tx`, what is missing keeps its default color. |
 
 ## Sign-in
 

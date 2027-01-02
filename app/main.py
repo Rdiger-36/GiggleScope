@@ -137,7 +137,7 @@ def tile(request: Request):
 
     A key stands behind the # of the address, which browsers never send. So with a key in use everybody gets the empty tile, without name and target, and its script asks for the values."""
     known = bool(web.identify(request))
-    facts = {"show": " ".join(config.TILE_SHOW), "look": config.TILE_LOOK, **({"title": config.TILE_TITLE, "link": config.TILE_LINK} if known else {"guest": "1"})}
+    facts = {"show": " ".join(config.TILE_SHOW), "look": config.TILE_LOOK, "colors": ",".join(f"{k}={c}" for k, c in config.TILE_COLORS.items()), **({"title": config.TILE_TITLE, "link": config.TILE_LINK} if known else {"guest": "1"})}
     body = "<body" + "".join(f' data-{k}="{escape(v)}"' for k, v in facts.items()) + ">"
     html = read("tile.html").decode().replace("<body>", body) if known or web.tile_key() else f'<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="/tile.css">{body}<p>[[Not signed in]]. <a href="/" target="_blank" rel="noopener">[[Open GiggleScope]]</a>'
     return Response(words(html), media_type="text/html", headers={"X-Embed": "1"})

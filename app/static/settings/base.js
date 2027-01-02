@@ -231,6 +231,46 @@ const TILE = {
   alerts: [say("Alerts"), say("A line at the bottom as soon as there are any")],
 };
 
+// Graph: [dark, light], the same as in tile.css
+const TILE_COLORS = {
+  cpu: ["#338ced", "#257de0"],
+  mem: ["#d95fa0", "#b03083"],
+  gpu: ["#008f74", "#00a588"],
+  rx: ["#9a6ee8", "#7a4fd0"],
+  tx: ["#e76624", "#c8500f"],
+};
+/** The default color of a chart in the look of the tile that is chosen now. */
+const tileColor = k => {
+  const look = listOf("TILE_LOOK")[0];
+  return TILE_COLORS[k][+(look === "light" || (look === "auto" && matchMedia("(prefers-color-scheme: light)").matches))];
+};
+/** The chosen colors as {chart: color}, without those at their default. */
+const tileColors = () => Object.fromEntries(listOf("TILE_COLORS").map(x => x.split("=").map(y => y.trim())));
+/** Notes the color of one chart, an empty one goes back to the default. */
+function setTileColor(k, color) {
+  const now = {...tileColors(), [k]: color};
+  change(
+    "TILE_COLORS",
+    Object.keys(TILE_COLORS)
+      .filter(x => now[x])
+      .map(x => x + "=" + now[x])
+      .join(","),
+  );
+}
+/** The choice of a color for every chart of the tile. */
+const colorFields = () => {
+  const now = tileColors(),
+    lock = D.fields.TILE_COLORS.locked;
+  return Object.keys(TILE_COLORS)
+    .map(k =>
+      line(
+        TILE[k][0],
+        `<span class="color"><input type="color" data-color="${k}" value="${safe(now[k] || tileColor(k))}" ${lock ? "disabled" : ""}><button type="button" class="mini" data-uncolor="${k}" ${now[k] && !lock ? "" : "hidden"}>${say("Default color")}</button></span>`,
+      ),
+    )
+    .join("");
+};
+
 /** Settings that belong to a single view, shown below it. */
 const MORE = {
   services: () => jump("services", say("Connect and change services")),

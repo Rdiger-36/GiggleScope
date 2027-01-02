@@ -368,6 +368,23 @@ main.addEventListener("click", e => {
     change("MOUNTS", "");
     return drawSettings();
   }
+  if ("tilekey" in d) {
+    if (D.tile_key && !confirm(say("Replace the key? Dashboards with the old one stop showing values."))) return;
+    return act(b, async () => {
+      note = tileKeyBox((await call("POST", "/api/settings/tile-key")).key);
+      D.tile_key = true;
+      // No settle() here, it would drop what is typed in but not saved yet
+      drawSettings();
+      main.querySelector(".body").scrollTop = 0;
+    });
+  }
+  if ("droptilekey" in d && confirm(say("Remove the key? Dashboards that use it stop showing values.")))
+    return act(b, async () => {
+      await call("DELETE", "/api/settings/tile-key");
+      note = null;
+      D.tile_key = false;
+      drawSettings();
+    });
   if ("copy" in d) return copyText(b);
   if ("export" in d) return act(b, async () => download(await call("GET", "/api/settings/copy"), "gigglescope-settings.json"));
   if ("diagnostics" in d)

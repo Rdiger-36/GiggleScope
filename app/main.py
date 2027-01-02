@@ -37,7 +37,7 @@ from services import Services
 from tasks import Tasks
 from texts import Text
 from visits import Visits
-from web import JSONResponse, User, admin, factor, part, signed_in
+from web import JSONResponse, User, admin, factor, part, signed_in, tile_reader
 
 STATIC = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static")
 TYPES = {".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".png": "image/png"}
@@ -133,10 +133,13 @@ def index(request: Request):
 @app.get("/kachel")   # the address before 0.2.0, dashboards may still use it
 @app.get("/tile")
 def tile(request: Request):
-    """The tile for a dashboard. It alone may be embedded by another website."""
-    facts = {"title": config.TILE_TITLE, "link": config.TILE_LINK, "show": " ".join(config.TILE_SHOW), "look": config.TILE_LOOK}
+    """The tile for a dashboard. It alone may be embedded by another website.
+
+    A key stands behind the # of the address, which browsers never send. So with a key in use everybody gets the empty tile, without name and target, and its script asks for the values."""
+    known = bool(web.identify(request))
+    facts = {"show": " ".join(config.TILE_SHOW), "look": config.TILE_LOOK, **({"title": config.TILE_TITLE, "link": config.TILE_LINK} if known else {"guest": "1"})}
     body = "<body" + "".join(f' data-{k}="{escape(v)}"' for k, v in facts.items()) + ">"
-    html = read("tile.html").decode().replace("<body>", body) if web.identify(request) else f'<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="/tile.css">{body}<p>[[Not signed in]]. <a href="/" target="_blank" rel="noopener">[[Open GiggleScope]]</a>'
+    html = read("tile.html").decode().replace("<body>", body) if known or web.tile_key() else f'<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="/tile.css">{body}<p>[[Not signed in]]. <a href="/" target="_blank" rel="noopener">[[Open GiggleScope]]</a>'
     return Response(words(html), media_type="text/html", headers={"X-Embed": "1"})
 
 
@@ -158,7 +161,7 @@ def now(user: User = Depends(signed_in)):
     return JSONResponse({**col.snap, **svc.snapshot(), **tasks.snapshot(), **alerts.snapshot(), "user": user.name})
 
 
-@app.get("/api/tile", dependencies=[Depends(signed_in)])
+@app.get("/api/tile", dependencies=[Depends(tile_reader)])
 def tile_values():
     """The values for the tile. No touch(): a dashboard is often open all day and must not keep the fast sampling going."""
     h = col.snap.get("host")
@@ -171,7 +174,7 @@ def tile_values():
         "t": last[0], "cpu": last[1], "mem": last[2], "rx": last[3], "tx": last[4], "gpu": col.gpu.busiest() if modules.on("gpu") else None, "temp": h["temps"].get("CPU"), "fs": h["fs"],
         "spec": {"cpu": h["cpu_name"], "threads": len(h["cores"]), "mhz": h["mhz"], "ram": h["mem"]["total"], "swap": h["mem"]["swap"], "swap_total": h["mem"]["swap_total"],
                  "link": max([n["speed"] for n in nics] or [0]), "rx_total": sum(n["rx_total"] for n in nics), "tx_total": sum(n["tx_total"] for n in nics), "uptime": h["uptime"]},
-        "alerts": len(alerts.snapshot()["alerts"]), "points": pts})
+        "alerts": len(alerts.snapshot()["alerts"]), "points": pts, "title": config.TILE_TITLE, "link": config.TILE_LINK})
 
 
 @app.get("/api/ring", dependencies=[Depends(signed_in)])

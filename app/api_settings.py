@@ -6,6 +6,7 @@ tied to their address: with a new address they have to be entered again, so nobo
 import json
 import os
 import re
+import secrets
 import threading
 import time
 import urllib.parse
@@ -23,7 +24,7 @@ import oidc
 import services
 import texts
 import web
-from accounts import ROLES, Refused, check_name
+from accounts import ROLES, Refused, check_name, digest
 from texts import Text
 from web import User, accounts, admin, factor, store
 
@@ -168,7 +169,7 @@ def read(user: User = Depends(admin)):
     known = services.kinds()
     need = {k[0]: names(k) for k in known}
     return {
-        "mfa": user.mfa, "way": user.way,
+        "mfa": user.mfa, "way": user.way, "tile_key": bool(web.tile_key()),
         "fields": {n: {"value": config.raw(n), "default": config.SETTINGS[n][1], "locked": config.locked(n)} for n in FIELDS},
         "environment": [n for n in config.ENV_ONLY if n != "SECRET_KEY"],
         "secrets": {n: {"set": bool(config.secret(n)), "locked": config.locked(n)} for n in SECRETS},
@@ -216,6 +217,27 @@ def write(d: Values, user: User = Depends(admin)):
     """Stores changed settings."""
     with saving:
         return apply(user, d.values, d.modules)
+
+
+# ---------- Key for the tile ----------
+@api.post("/tile-key")
+def new_tile_key(user: User = Depends(factor)):
+    """Creates the key for the tile, an earlier one stops working. Only its digest is stored, so this answer alone contains it."""
+    key = secrets.token_urlsafe(32)
+    with saving:
+        store.save({web.TILE_KEY: digest(key)}, SECRETS)
+        store.log(user.name, Text("Key for the tile created"))
+    return {"key": key}
+
+
+@api.delete("/tile-key")
+def drop_tile_key(user: User = Depends(factor)):
+    """Removes the key for the tile."""
+    with saving:
+        if web.tile_key():
+            store.save({web.TILE_KEY: None}, SECRETS)
+            store.log(user.name, Text("Key for the tile removed"))
+    return {"ok": True}
 
 
 # ---------- Services ----------
@@ -503,8 +525,8 @@ def restart_now(user: User = Depends(admin)):
 # ---------- Copy ----------
 @api.get("/copy")
 def export(user: User = Depends(admin)):
-    """All stored settings and descriptions of programs without credentials and accounts."""
-    values = {r["name"]: r["value"] for r in store.rows("SELECT * FROM settings WHERE NOT secret")}
+    """All stored settings and descriptions of programs without credentials, accounts and the key for the tile."""
+    values = {r["name"]: r["value"] for r in store.rows("SELECT * FROM settings WHERE NOT secret AND name <> ?", web.TILE_KEY)}
     # An address may carry a password in front of the host
     clean = lambda v: re.sub(r"(https?://)[^/@\s]*@", r"\1", v)
     return {"gigglescope": config.VERSION, "created": time.strftime("%Y-%m-%d %H:%M"), "settings": {n: clean(v) for n, v in values.items()},

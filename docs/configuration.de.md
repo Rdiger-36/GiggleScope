@@ -27,11 +27,11 @@ Die Seite richtet sich nach der Sprache des Browsers: Deutsch, wenn der Browser 
 
 ## Kachel
 
-Eine kleine Seite für ein Dashboard. Einstellungen, Kachel zeigt ihre Adresse, eine Vorschau und das HTML zum Einbetten.
+Eine kleine Seite für ein Dashboard. Einstellungen, Kachel zeigt ihre Adresse, eine Vorschau und das HTML zum Einbetten. Dort lässt sich auch ein Schlüssel für Dashboards ohne Anmeldung erzeugen, siehe [views.de.md](views.de.md#zugriff-mit-schlüssel).
 
 | Variable | Vorgabe | Bedeutung |
 |---|---|---|
-| `EMBED_IN` | leer | Die eine Webseite, die die Kachel `/tile` einbetten darf. Browser schicken die Anmeldung nur mit, wenn beide zur selben Domain gehören, etwa `dashboard.example.com` und `gigglescope.example.com`. |
+| `EMBED_IN` | leer | Die eine Webseite, die die Kachel `/tile` einbetten darf. Ohne Schlüssel schicken Browser die Anmeldung nur mit, wenn beide zur selben Domain gehören, etwa `dashboard.example.com` und `gigglescope.example.com`. |
 | `TILE_PATH` | `tile` | Letzter Teil ihrer Adresse: kleine Buchstaben, Ziffern und Bindestriche. `/tile` geht weiterhin. |
 | `TILE_TITLE` | leer | Überschrift in der Kachel. |
 | `TILE_LINK` | leer | Adresse, die ein Klick öffnet. Leer bedeutet GiggleScope selbst. |

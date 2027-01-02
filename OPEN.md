@@ -4,6 +4,7 @@
 - Failed sign-ins are counted in memory, a restart forgets them. They do not appear in the visits yet.
 - Signing out of GiggleScope does not sign out of the login service. A user removed there keeps the session until `SESSION_HOURS` is over.
 - OIDC was tried with Authelia. authentik and Keycloak are untested.
+- The key for the tile was tried in a browser across two sites without a proxy. The rule for Authelia and the example for Homepage in `docs/views.md` are untested.
 - Passkeys are not supported.
 - Parts are detected at start only. A card or pool added later appears after a restart, which the info area offers.
 - Texts written by other programs, such as descriptions of systemd timers or messages of connected services, appear in their own language.

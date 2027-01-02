@@ -189,29 +189,38 @@ ${line(
       .join("")}</section>`;
   },
   tile: () => {
+    const [address, frame] = tileLinks();
     const show = listOf("TILE_SHOW"),
       lock = D.fields.TILE_SHOW.locked,
-      base = (D.fields.PUBLIC_URL.value || location.origin).replace(/\/$/, ""),
       path = "/" + (D.fields.TILE_PATH.value || D.fields.TILE_PATH.default),
       site = D.fields.EMBED_IN.value;
     return `<section><h2>${say("Tile for your dashboard")}</h2><p class="muted">${say(
       "A small page with the most important values, meant for dashboards such as Homarr, Homepage, Dashy or Home Assistant. Add it there as iFrame, website or “embed”. A click on it opens GiggleScope.",
     )}</p>
-<h3>${say("Address")}</h3>${copyBox(base + path)}<h3>${say("As HTML")}</h3>${copyBox(
-      `<iframe src="${base + path}" title="${
-        D.fields.TILE_TITLE.value || "GiggleScope"
-      }" style="width:100%;height:420px;border:0"></iframe>`,
-    )}</section>
+<h3>${say("Address")}</h3>${copyBox(address)}<h3>${say("As HTML")}</h3>${copyBox(frame)}</section>
 <section><h2>${say("Allow embedding")}</h2>${needMfa()}${field(
       "EMBED_IN",
       say("Address of the dashboard"),
       say("For example https://dashboard.example.com. Only this website may embed the tile."),
     )}<p class="empty">${say(
-      "{0} The tile asks for the same sign-in as GiggleScope. The browser only sends it along if both belong to the same domain, such as dashboard.example.com and gigglescope.example.com.",
+      "{0} Without a key the tile asks for the same sign-in as GiggleScope. The browser only sends it along if both belong to the same domain, such as dashboard.example.com and gigglescope.example.com.",
       site
         ? `${say("Allowed for {0}.", safe(site))}`
         : say("None entered yet: dashboards show an empty area or an error instead of the tile."),
     )}</p></section>
+<section><h2>${say("Access with a key")}</h2><p class="muted">${say(
+      "With a key the tile works without a sign-in, also on another domain. It opens the values of the tile and nothing else. Programs send it to {0} as {1}.",
+      "<code>/api/tile</code>",
+      "<code>Authorization: Bearer KEY</code>",
+    )}</p>${needMfa()}<p class="empty">${
+      D.tile_key
+        ? say("A key is set up. A new one replaces it, dashboards then need the new one.")
+        : say("No key yet: the tile needs a sign-in.")
+    }</p><div class="acts"><button type="button" data-tilekey ${D.mfa ? "" : "disabled"}>${
+      D.tile_key ? say("Create a new key") : say("Create key")
+    }</button>${
+      D.tile_key ? `<button type="button" class="end" data-droptilekey ${D.mfa ? "" : "disabled"}>${say("Remove key")}</button>` : ""
+    }<span class="result" role="status"></span></div></section>
 <section><h2>${say("Name, address and target")}</h2>${field(
       "TILE_TITLE",
       say("Name"),

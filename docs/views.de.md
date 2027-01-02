@@ -63,6 +63,47 @@ Mit einem anderen `CONTAINER_NAME` ändern sich die Namen in diesen Befehlen ent
 
 ## Kachel
 
-`/tile` ist eine kleine Ansicht für ein Dashboard. Unter Einstellungen, Kachel steht, wie man sie einbettet, dort lassen sich auch Inhalt, Überschrift, Adresse, Farben und das Ziel eines Klicks einstellen. `?only=disks` am Ende der Adresse beschränkt sie auf die Füllstände, für eine zweite Kachel. Einbetten darf sie nur die Webseite in `EMBED_IN`, und sie verlangt dieselbe Anmeldung wie die Seite.
+`/tile` ist eine kleine Ansicht für ein Dashboard. Unter Einstellungen, Kachel steht, wie man sie einbettet, dort lassen sich auch Inhalt, Überschrift, Adresse, Farben und das Ziel eines Klicks einstellen. `?only=disks` am Ende der Adresse beschränkt sie auf die Füllstände, für eine zweite Kachel. Einbetten darf sie nur die Webseite in `EMBED_IN`, und sie verlangt dieselbe Anmeldung wie die Seite oder einen Schlüssel.
+
+### Zugriff mit Schlüssel
+
+Einstellungen, Kachel erzeugt einen Schlüssel für Dashboards ohne Anmeldung bei GiggleScope. Das braucht einen zweiten Faktor. Der Schlüssel wird einmal angezeigt, gespeichert ist nur sein Hash. Er öffnet die Werte der Kachel und sonst nichts: Auslastung, Netzwerk, Temperatur, Dateisysteme, Anzahl der Warnungen, Name und Ziel der Kachel. Ein neuer Schlüssel ersetzt den alten sofort.
+
+- **Als eingebettete Seite:** `https://gigglescope.example.com/tile#key=KEY`. Das geht auch, wenn Dashboard und GiggleScope verschiedene Domains haben. `EMBED_IN` bleibt nötig. Der Teil nach `#` erreicht nie einen Server oder dessen Log, aber wer das Dashboard öffnen kann, kann ihn auslesen. Mit `?only=disks` steht der Schlüssel am Ende: `/tile?only=disks#key=KEY`.
+- **Als Schnittstelle:** `/api/tile` antwortet mit JSON. Das Dashboard schickt den Schlüssel als Header. Er bleibt also auf dem Server, wenn das Dashboard von dort aus abfragt:
+
+```bash
+curl -H "Authorization: Bearer KEY" https://gigglescope.example.com/api/tile
+```
+
+`cpu`, `mem` und `gpu` sind Prozentwerte, `rx` und `tx` Bytes pro Sekunde, `temp` ist in °C. `fs` listet die Dateisysteme mit `name`, `pct`, `free` und `total`, `alerts` ist die Anzahl der Warnungen und `points` der Verlauf der letzten fünf Minuten. Ein Beispiel für Homepage:
+
+```yaml
+- GiggleScope:
+    widget:
+      type: customapi
+      url: https://gigglescope.example.com/api/tile
+      headers:
+        Authorization: Bearer KEY
+      mappings:
+        - {field: cpu, label: CPU, format: percent}
+        - {field: mem, label: RAM, format: percent}
+        - {field: alerts, label: Alerts, format: number}
+```
+
+Verlangt der Reverse Proxy selbst eine Anmeldung, etwa mit Authelia, lehnt er die Anfrage ab, bevor GiggleScope den Schlüssel sieht. Dann brauchen diese Adressen eine Ausnahme. In Authelia muss sie über der Regel für den Rest der Domain stehen:
+
+```yaml
+access_control:
+  rules:
+    - domain: gigglescope.example.com
+      policy: bypass
+      resources:
+        - '^/api/tile$'
+        # Only for the embedded page
+        - '^/(tile|tile\.css|tile\.js|lang\.js)([?].*)?$'
+```
+
+GiggleScope prüft an diesen Adressen weiterhin Schlüssel oder Anmeldung. Bei einem anderen `TILE_PATH` gehört auch dessen Name in die Liste. Wer sich über die Header des Proxys anmeldet: An diesen Adressen bekommt die Kachel sie nicht mehr und braucht dann immer den Schlüssel. Ein Dashboard auf demselben Server kann GiggleScope auch direkt fragen, ohne den Proxy. Der Name oder die Adresse dafür muss in `ALLOWED_HOSTS` stehen.
 
 Eine Anmeldeseite lässt sich meist nicht einbetten. [examples/bunkerweb-tile-login.conf](examples/bunkerweb-tile-login.conf) zeigt, wie BunkerWeb stattdessen mit einem Anmeldeknopf antworten kann.

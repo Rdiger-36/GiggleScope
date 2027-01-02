@@ -6,6 +6,7 @@ from unittest import mock
 
 from tests import server
 from tests.server import ADMIN, Browser
+from tests.test_accounts import admin
 import config
 import modules
 import web
@@ -166,3 +167,79 @@ class Tile(unittest.TestCase):
         for bad in ("api", "terminal", "a/b", "app.js", "Groß", "-x", "a" * 41, ""):
             with self.assertRaises(ValueError, msg=bad):
                 config.slug(bad)
+
+
+class TileKey(unittest.TestCase):
+    """The key opens the values of the tile and nothing else."""
+
+    def setUp(self):
+        """Starts every test with one admin and the fewest values the tile needs."""
+        server.clear()
+        self.b, *_ = admin()
+        host = {"cpu": 5, "rx": 1, "tx": 2, "nics": {}, "temps": {}, "fs": [], "cpu_name": "CPU", "cores": [1], "mhz": 1000, "mem": {"total": 1, "swap": 0, "swap_total": 0}, "uptime": 60}
+        for p in (mock.patch.dict(server.main.col.snap, {"t": 1, "host": host}), mock.patch.object(server.main.pulse, "read", lambda: []), mock.patch.object(server.main.alerts, "snapshot", lambda: {"alerts": []}),
+                  mock.patch.object(config, "TILE_TITLE", "My server")):
+            p.start()
+            self.addCleanup(p.stop)
+
+    def new(self):
+        """Creates a key."""
+        status, d = self.b.ask("POST", "/api/settings/tile-key")
+        self.assertEqual(status, 200)
+        return d["key"]
+
+    def ask(self, key, path="/api/tile", way="Bearer"):
+        """(status, answer) for somebody who has only the key."""
+        return Browser().ask("GET", path, Authorization=f"{way} {key}")
+
+    def test_opens_only_the_tile(self):
+        key = self.new()
+        status, d = self.ask(key)
+        self.assertEqual((status, d["cpu"], d["title"]), (200, 5, "My server"))
+        for path in ("/api/now", "/api/ring", "/api/me", "/api/settings", "/api/health", "/api/mounts", "/api/networks"):
+            self.assertEqual(self.ask(key, path)[0], 401, path)
+        self.assertEqual(Browser(Authorization="Bearer " + key).ask("DELETE", "/api/settings/tile-key")[0], 401)
+
+    def test_wrong_keys(self):
+        for key in ("", "x"):
+            self.assertEqual(self.ask(key)[0], 401, "no key set up")
+        key = self.new()
+        for bad in ("", "x", key[:-1], key + "x", web.tile_key(), "\u00e4"):
+            self.assertEqual(self.ask(bad)[0], 401, bad)
+        self.assertEqual(self.ask(key, way="Basic")[0], 401)
+        self.assertEqual(Browser().ask("GET", "/api/tile?key=" + key)[0], 401)
+        self.assertEqual(self.b.ask("GET", "/api/tile", Authorization="Bearer x")[0], 200, "a sign-in still counts")
+
+    def test_replace_and_remove(self):
+        old, new = self.new(), self.new()
+        self.assertEqual((self.ask(old)[0], self.ask(new)[0]), (401, 200))
+        self.assertEqual(self.b.ask("DELETE", "/api/settings/tile-key")[0], 200)
+        self.assertEqual(self.ask(new)[0], 401)
+        self.assertFalse(self.b.ask("GET", "/api/settings")[1]["tile_key"])
+
+    def test_never_comes_back(self):
+        key = self.new()
+        status, d = self.b.ask("GET", "/api/settings")
+        self.assertTrue(d["tile_key"])
+        text = str(d) + str(self.b.ask("GET", "/api/settings/copy")[1]) + str([dict(r) for r in web.store.rows("SELECT * FROM changes")])
+        self.assertNotIn(key, text + str(web.store.settings()))
+        self.assertNotIn(web.tile_key(), text)
+        self.assertEqual(self.b.ask("PUT", "/api/settings", {"values": {web.TILE_KEY: "x"}})[0], 400)
+
+    def test_needs_an_admin_with_second_factor(self):
+        plain, *_ = admin("plain", factor=False)
+        reader, *_ = admin("reader", role="read")
+        for who, status in ((plain, 403), (reader, 403), (Browser(), 401)):
+            for method in ("POST", "DELETE"):
+                self.assertEqual(who.ask(method, "/api/settings/tile-key")[0], status)
+
+    def test_page_without_sign_in(self):
+        """The empty tile may be seen by everybody, so it must not tell name or target."""
+        self.assertNotIn("tile.js", Browser().ask("GET", "/tile")[1])
+        self.new()
+        status, body = Browser().ask("GET", "/tile")
+        self.assertEqual(status, 200)
+        self.assertIn("tile.js", body)
+        self.assertIn("data-guest", body)
+        self.assertNotIn("My server", body)
+        self.assertNotIn("data-guest", self.b.ask("GET", "/tile")[1])

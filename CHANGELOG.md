@@ -2,6 +2,14 @@
 
 Every 0.x version is a pre-release. The first stable version will be 1.0.0.
 
+Version 0.2.3
+
+New:
+
+- Key for the tile: dashboards show it without a sign-in, also on another domain, or read its values as JSON from `/api/tile`. Settings, Tile creates the key. It opens the values of the tile and nothing else
+
+---
+
 Version 0.2.2
 
 New:

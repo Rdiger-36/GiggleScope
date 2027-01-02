@@ -26,6 +26,8 @@ CREATE TABLE sessions (hash TEXT PRIMARY KEY, account INTEGER NOT NULL REFERENCE
 CREATE TABLE changes (id INTEGER PRIMARY KEY, t REAL NOT NULL, who TEXT NOT NULL, what TEXT NOT NULL);
 """, """
 CREATE TABLE programs (id TEXT PRIMARY KEY, text TEXT NOT NULL);
+""", """
+UPDATE settings SET name = 'COLORS' WHERE name = 'TILE_COLORS';
 """]
 
 

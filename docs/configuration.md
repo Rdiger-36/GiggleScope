@@ -37,7 +37,15 @@ A small page for a dashboard. Settings, Tile shows its address, a preview and th
 | `TILE_LINK` | empty | Address a click opens. While empty, GiggleScope itself. |
 | `TILE_SHOW` | `cpu,mem,gpu,rx,tx,disks,alerts` | What it shows, `none` for nothing. |
 | `TILE_LOOK` | `dark` | `dark`, `light` or `auto` for the setting of the device. |
-| `TILE_COLORS` | empty | Colors of the charts in the tile and the overview, for example `cpu=#338ced,tx=#e76624`. Possible are `cpu`, `mem`, `gpu`, `rx` and `tx`, what is missing keeps its default color. |
+
+## Colors
+
+Settings, Colors sets them for everybody. A color of your own applies to dark and light, the default colors have a shade for each.
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `COLORS` | empty | Colors as name=color, for example `accent=#338ced,tx=#e76624`. `accent` is the color of buttons, links, selection and bars on every page. The charts have `cpu`, `mem`, `gpu`, `rx`, `tx`, `disk` and `write`. What is missing keeps its default color. |
+| `COLORS_IN` | `tile,overview,performance,history` | Where the charts have colors of their own. Elsewhere they have the accent color, and orange for sending and writing. `none` for nowhere. |
 
 ## Sign-in
 

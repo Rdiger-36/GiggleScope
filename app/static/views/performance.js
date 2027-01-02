@@ -33,15 +33,15 @@ function netList(span) {
           ? ""
           : `<div>${capt(
               legend([
-                ["var(--c1)", say("Receive") + " " + mbit(n.rx)],
-                ["var(--c2)", say("Send") + " " + mbit(n.tx)],
+                [ink("rx"), say("Receive") + " " + mbit(n.rx)],
+                [ink("tx"), say("Send") + " " + mbit(n.tx)],
               ]),
               say("up to") + " " + mbit(max),
             )}${chart(
               t,
               [
-                [a, "var(--c1)", say("Receive")],
-                [b, "var(--c2)", say("Send")],
+                [a, ink("rx"), say("Receive")],
+                [b, ink("tx"), say("Send")],
               ],
               {fmt: mbit, cls: "big half", max},
             )}${capt(span, say("now"))}</div>`
@@ -102,7 +102,7 @@ function graphics(g, t, span) {
       ]
         .map(
           ([i, n, v]) =>
-            `<div>${capt(n, pct(v))}${chart(t, [[ring.map(p => p.gpus?.[g.id]?.[i] ?? 0), "var(--c1)", n]], {max: 100, fmt: pct, cls: "big half"})}</div>`,
+            `<div>${capt(n, pct(v))}${chart(t, [[ring.map(p => p.gpus?.[g.id]?.[i] ?? 0), ink("gpu"), n]], {max: 100, fmt: pct, cls: "big half"})}</div>`,
         )
         .join("")}
       ${capt(span, say("now"))}
@@ -126,8 +126,8 @@ VIEWS.performance = () => {
     m = h.mem,
     span = t.length > 1 ? dur(t.at(-1) - t[0]) : say("just started");
   const items = [
-    ["cpu", say("Processor"), `${pct(h.cpu)} · ${de(h.mhz / 1000, 2)} GHz`, [[col("cpu"), "var(--c1)", ""]], 100],
-    ["mem", say("Memory"), `${say("{0} of {1}", bytes(m.used), bytes(m.total))}`, [[col("mem"), "var(--c1)", ""]], 100],
+    ["cpu", say("Processor"), `${pct(h.cpu)} · ${de(h.mhz / 1000, 2)} GHz`, [[col("cpu"), ink("cpu"), ""]], 100],
+    ["mem", say("Memory"), `${say("{0} of {1}", bytes(m.used), bytes(m.total))}`, [[col("mem"), ink("mem"), ""]], 100],
     ...(!has("gpu")
       ? []
       : !g.name
@@ -136,7 +136,7 @@ VIEWS.performance = () => {
             "g:" + c.id,
             S.gpus.length > 1 ? c.name : say("Graphics card"),
             [pct(cardLoad(c)), c.temp != null && c.temp + " °C"].filter(Boolean).join(" · "),
-            [[ring.map(p => Math.max(0, ...(p.gpus?.[c.id] || []))), "var(--c1)", ""]],
+            [[ring.map(p => Math.max(0, ...(p.gpus?.[c.id] || []))), ink("gpu"), ""]],
             100,
           ])),
     [
@@ -144,26 +144,28 @@ VIEWS.performance = () => {
       say("Network"),
       `↓ ${mbit(h.rx)}<br>↑ ${mbit(h.tx)}`,
       [
-        [col("rx"), "var(--c1)", ""],
-        [col("tx"), "var(--c2)", ""],
+        [col("rx"), ink("rx"), ""],
+        [col("tx"), ink("tx"), ""],
       ],
     ],
-    ["disk", say("All disks"), `${say("read {0}", rate(h.rd))}<br>${say("write {0}", rate(h.wr))}`, [[col("busy"), "var(--c1)", ""]], 100],
+    ["disk", say("All disks"), `${say("read {0}", rate(h.rd))}<br>${say("write {0}", rate(h.wr))}`, [[col("busy"), ink("disk"), ""]], 100],
     ...Object.entries(h.disks).map(([n, d]) => [
       "d:" + n,
       n,
       `${esc(d.model)}<br>${pct(d.busy)}`,
-      [[ring.map(p => p.disks[n]?.[0] ?? 0), "var(--c1)", ""]],
+      [[ring.map(p => p.disks[n]?.[0] ?? 0), ink("disk"), ""]],
       100,
     ]),
   ];
-  const one = (key, name, max = 100, fmt = pct, cls = "big") => chart(t, [[col(key), "var(--c1)", name]], {max, fmt, cls});
+  const one = (key, name, max = 100, fmt = pct, cls = "big") =>
+    chart(t, [[col(key), ink(key === "busy" ? "disk" : key), name]], {max, fmt, cls});
+  // a and b are [values, name, color]
   const two = (a, b, fmt, cls = "big", max) =>
     chart(
       t,
       [
-        [a[0], "var(--c1)", a[1]],
-        [b[0], "var(--c2)", b[1]],
+        [a[0], ink(a[2]), a[1]],
+        [b[0], ink(b[2]), b[1]],
       ],
       {fmt, cls, max},
     );
@@ -189,11 +191,10 @@ VIEWS.performance = () => {
           ? `<div class="threads">${threads
               .map(
                 i =>
-                  `<div>${capt(threadName(i), pct(h.cores[i]))}${chart(
-                    t,
-                    [[ring.map(p => p.cores?.[i] ?? 0), "var(--c1)", threadName(i)]],
-                    {max: 100, cls: "big"},
-                  )}</div>`,
+                  `<div>${capt(threadName(i), pct(h.cores[i]))}${chart(t, [[ring.map(p => p.cores?.[i] ?? 0), ink("cpu"), threadName(i)]], {
+                    max: 100,
+                    cls: "big",
+                  })}</div>`,
               )
               .join("")}</div>`
           : one("cpu", say("Processor"))
@@ -219,7 +220,7 @@ VIEWS.performance = () => {
       }${topList("cpu", x => pct(x.cpu))}`,
     mem: () => {
       const parts = [
-        [say("Programs"), m.used, "var(--c1)"],
+        [say("Programs"), m.used, ink("mem")],
         ...(m.arc ? [[say("ZFS cache"), m.arc, "var(--c2)"]] : []),
         [say("File cache and free"), m.total - m.used - m.arc, "var(--line)"],
       ];
@@ -244,11 +245,11 @@ VIEWS.performance = () => {
         ? `<div class="head"><b>${say("Network")}</b><span class="muted">${say("Virtual networks of the containers")}</span></div>${netSwitch()}${netList(span)}`
         : `<div class="head"><b>${say("Network")}</b><span class="muted">${say("Network ports of the server")}</span></div><div>${netSwitch()}${capt(
             legend([
-              ["var(--c1)", say("Receive")],
-              ["var(--c2)", say("Send")],
+              [ink("rx"), say("Receive")],
+              [ink("tx"), say("Send")],
             ]),
             say("Scale up to") + " " + mbit(peak("rx", "tx")),
-          )}${two([col("rx"), say("Receive")], [col("tx"), say("Send")], mbit, "big", peak("rx", "tx"))}${capt(span, say("now"))}</div>
+          )}${two([col("rx"), say("Receive"), "rx"], [col("tx"), say("Send"), "tx"], mbit, "big", peak("rx", "tx"))}${capt(span, say("now"))}</div>
       ${facts(
         Object.entries(h.nics).flatMap(([n, v]) => [
           [n + " " + say("Receive"), mbit(v.rx)],
@@ -282,11 +283,11 @@ VIEWS.performance = () => {
       "big half",
     )}</div><div>${capt(
       legend([
-        ["var(--c1)", say("Read")],
-        ["var(--c2)", say("Write")],
+        [ink("disk"), say("Read")],
+        [ink("write"), say("Write")],
       ]),
       say("Scale up to") + " " + rate(peak("rd", "wr")),
-    )}${two([col("rd"), say("Read")], [col("wr"), say("Write")], rate, "big half", peak("rd", "wr"))}${capt(span, say("now"))}</div>
+    )}${two([col("rd"), say("Read"), "disk"], [col("wr"), say("Write"), "write"], rate, "big half", peak("rd", "wr"))}${capt(span, say("now"))}</div>
       <section><h2>${say("Space")}</h2><div class="cap switch"><span>${
         spaceView === "all" ? say("Everything mounted on the server") : say("Chosen in Settings, General")
       }</span><span role="group" aria-label="${say("File systems")}">${[
@@ -317,15 +318,15 @@ VIEWS.performance = () => {
           mx = Math.max(...a, ...b, 1) * 1.15;
         return `<div class="head"><b>${esc(dn)}</b><span class="muted">${esc(d.model)}</span></div><div>${capt(say("Active time in %"), "100 %")}${chart(
           t,
-          [[ring.map(p => p.disks[dn]?.[0] ?? 0), "var(--c1)", say("Active time")]],
+          [[ring.map(p => p.disks[dn]?.[0] ?? 0), ink("disk"), say("Active time")]],
           {max: 100, cls: "big half"},
         )}</div><div>${capt(
           legend([
-            ["var(--c1)", say("Read")],
-            ["var(--c2)", say("Write")],
+            [ink("disk"), say("Read")],
+            [ink("write"), say("Write")],
           ]),
           say("Scale up to") + " " + rate(mx),
-        )}${two([a, say("Read")], [b, say("Write")], rate, "big half", mx)}${capt(span, say("now"))}</div>${facts([
+        )}${two([a, say("Read"), "disk"], [b, say("Write"), "write"], rate, "big half", mx)}${capt(span, say("now"))}</div>${facts([
           [say("Active time"), pct(d.busy)],
           [say("Read"), rate(d.rd)],
           [say("Write"), rate(d.wr)],

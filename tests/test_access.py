@@ -127,7 +127,7 @@ class Access(unittest.TestCase):
             self.ask("/", on=names, **ADMIN)
             self.assertEqual(set(re.findall(r'<a [^>]*href="#(\w+)"', self.body)), always | more)
             self.assertEqual("Access</div>" in self.body, group)
-            self.assertIn(f'<body data-modules="{" ".join(sorted(names))}" data-role="admin"', self.body)
+            self.assertIn(f' data-modules="{" ".join(sorted(names))}" data-role="admin"', self.body)
 
     def test_no_file_outside_the_list(self):
         for path in ("/main.py", "/..%2fmain.py", "/index.html", "/docs", "/openapi.json", "/static/app.js"):
@@ -163,22 +163,41 @@ class Tile(unittest.TestCase):
         self.assertIn('data-show="cpu disks"', body)
 
     def test_colors(self):
-        parse = config.SETTINGS["TILE_COLORS"][0]
+        parse = config.SETTINGS["COLORS"][0]
         self.assertEqual(parse(" cpu=#AABBCC, tx = #001122"), {"cpu": "#aabbcc", "tx": "#001122"})
         self.assertEqual(parse(""), {})
         for bad in ("cpu=red", "cpu=#fff", "disks=#aabbcc", "cpu=#aabbcc;x", "cpu=url(x)", "cpu"):
             with self.assertRaises(ValueError, msg=bad):
                 parse(bad)
-        with mock.patch.object(config, "PROXY_CONTAINER", "proxy"), mock.patch.object(config, "TILE_COLORS", {"cpu": "#aabbcc", "tx": "#001122"}):
-            for path in ("/tile", "/"):
-                self.assertIn('data-colors="cpu=#aabbcc,tx=#001122"', Browser().ask("GET", path, **ADMIN)[1], path)
+
+    def style(self, path, colors, views=("tile", "overview"), **who):
+        """The colors a page gets, as {name: value}."""
+        with mock.patch.object(config, "PROXY_CONTAINER", "proxy"), mock.patch.object(config, "COLORS", colors), mock.patch.object(config, "COLORS_IN", list(views)):
+            body = Browser().ask("GET", path, **who)[1]
+        return dict(x.split(":") for x in re.search(r'<body style="([^"]*)"', body)[1].split(";") if x), body
+
+    def test_colors_reach_every_page(self):
+        for path, who in (("/", ADMIN), ("/", {}), ("/tile", ADMIN), ("/tile", {})):
+            found, _ = self.style(path, {"accent": "#ffcc00", "disk": "#001122"}, **who)
+            self.assertEqual({k: found[k] for k in ("--accent", "--c1", "--disk", "--heat", "--sel", "--on")}, {"--accent": "#ffcc00", "--c1": "#ffcc00", "--disk": "#001122", "--heat": "255 204 0", "--sel": "#ffcc0022", "--on": "#191919"}, path)
+        self.assertEqual(self.style("/", {"accent": "#203080"}, **ADMIN)[0]["--on"], "#ffffff")
+        self.assertEqual(self.style("/", {}, **ADMIN)[0], {})
+
+    def test_views_without_colors_of_their_own(self):
+        found, _ = self.style("/tile", {"cpu": "#aabbcc"}, ("overview",), **ADMIN)
+        self.assertEqual((found["--cpu"], found["--tx"]), ("var(--c1)", "var(--c2)"))
+        found, body = self.style("/", {"cpu": "#aabbcc"}, ("overview",), **ADMIN)
+        self.assertEqual(found, {"--cpu": "#aabbcc"})
+        self.assertIn('data-charts="overview"', body)
 
     def test_settings_know_the_default_colors(self):
-        css, page, js = (server.main.read(n).decode() for n in ("tile.css", "style.css", "settings/base.js"))
-        for name, dark, light in re.findall(r'^  (\w+): \["(#\w{6})", "(#\w{6})"\],$', js, re.M):
-            self.assertEqual(re.findall(rf"--{name}:(#\w{{6}})", css), [dark, light, light], name)
+        tile, page, js = (server.main.read(n).decode() for n in ("tile.css", "style.css", "settings/base.js"))
+        rows = re.findall(r'^  (\w+): \["(#\w{6})", "(#\w{6})", say', js, re.M)
+        self.assertEqual({r[0] for r in rows}, {"accent", "cpu", "mem", "gpu", "rx", "tx", "disk", "write"})
+        for name, dark, light in rows:
             self.assertEqual(re.findall(rf"--{name}:(#\w{{6}})", page), [light, dark], name)
-        self.assertEqual(len(re.findall(r'^  (\w+): \["#', js, re.M)), 5)
+            if name not in ("accent", "disk", "write"):
+                self.assertEqual(re.findall(rf"--{name}:(#\w{{6}})", tile), [dark, light, light], name)
 
     def test_address(self):
         self.assertEqual(config.slug(" /my-server/ "), "my-server")

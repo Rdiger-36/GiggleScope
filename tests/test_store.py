@@ -62,6 +62,12 @@ class Database(unittest.TestCase):
         with self.assertRaises(RuntimeError):
             Store(self.dir.name)
 
+    def test_colors_of_the_tile_are_taken_over(self):
+        s = self.open()
+        s.save({"TILE_COLORS": "cpu=#aabbcc"}, ())
+        s.run("PRAGMA user_version=2")
+        self.assertEqual(self.open().settings(), {"COLORS": "cpu=#aabbcc"})
+
     def test_broken_migration_changes_nothing(self):
         from unittest import mock
         import store

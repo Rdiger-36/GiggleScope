@@ -5,9 +5,6 @@ const $ = (s, r = document) => r.querySelector(s);
 // Parts that are switched on. The menu already leaves out the entries of all others
 const PARTS = new Set(document.body.dataset.modules.split(" ")),
   has = p => PARTS.has(p);
-// Chosen colors of the charts win over those of the style sheet, light and dark
-for (const x of document.body.dataset.colors.split(",").filter(Boolean))
-  document.body.style.setProperty("--" + x.split("=")[0], x.split("=")[1]);
 const main = $("#main"),
   drawer = $("#drawer"),
   tip = $("#tip"),

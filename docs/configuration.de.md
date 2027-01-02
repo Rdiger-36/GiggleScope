@@ -37,7 +37,15 @@ Eine kleine Seite für ein Dashboard. Einstellungen, Kachel zeigt ihre Adresse, 
 | `TILE_LINK` | leer | Adresse, die ein Klick öffnet. Leer bedeutet GiggleScope selbst. |
 | `TILE_SHOW` | `cpu,mem,gpu,rx,tx,disks,alerts` | Was sie zeigt, `none` für nichts. |
 | `TILE_LOOK` | `dark` | `dark`, `light` oder `auto` für die Einstellung des Geräts. |
-| `TILE_COLORS` | leer | Farben der Graphen in Kachel und Übersicht, zum Beispiel `cpu=#338ced,tx=#e76624`. Möglich sind `cpu`, `mem`, `gpu`, `rx` und `tx`, was fehlt, behält seine Standardfarbe. |
+
+## Farben
+
+Einstellungen, Farben legt sie für alle fest. Eine eigene Farbe gilt für dunkel und hell, die Standardfarben haben für beide einen eigenen Ton.
+
+| Variable | Standard | Bedeutung |
+|---|---|---|
+| `COLORS` | leer | Farben als Name=Farbe, zum Beispiel `accent=#338ced,tx=#e76624`. `accent` ist die Farbe von Knöpfen, Links, Auswahl und Balken auf allen Seiten. Die Graphen haben `cpu`, `mem`, `gpu`, `rx`, `tx`, `disk` und `write`. Was fehlt, behält seine Standardfarbe. |
+| `COLORS_IN` | `tile,overview,performance,history` | Wo die Graphen eigene Farben haben. Sonst haben sie die Akzentfarbe, Senden und Schreiben sind orange. `none` für nirgends. |
 
 ## Anmeldung
 

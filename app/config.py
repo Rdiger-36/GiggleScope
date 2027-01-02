@@ -183,7 +183,9 @@ SETTINGS = {
     "TILE_LINK": (url, ""),
     "TILE_SHOW": (some("cpu", "mem", "gpu", "rx", "tx", "disks", "alerts"), "cpu,mem,gpu,rx,tx,disks,alerts"),
     "TILE_LOOK": (choice("dark", "light", "auto"), "dark"),
-    "TILE_COLORS": (colors("cpu", "mem", "gpu", "rx", "tx"), ""),
+    # Colors
+    "COLORS": (colors("accent", "cpu", "mem", "gpu", "rx", "tx", "disk", "write"), ""),
+    "COLORS_IN": (some("tile", "overview", "performance", "history"), "tile,overview,performance,history"),
     # Sign-in
     "LOGIN_WAYS": (some("local", "oidc", "proxy"), "local,oidc"),
     "SESSION_HOURS": (positive, "12"),

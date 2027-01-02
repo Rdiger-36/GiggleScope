@@ -41,8 +41,6 @@ function head(title, link) {
   }
 }
 head(SET.title, SET.link);
-// Chosen colors win over those of the style sheet, light and dark
-for (const x of SET.colors.split(",").filter(Boolean)) document.body.style.setProperty("--" + x.split("=")[0], x.split("=")[1]);
 
 /** A small chart without axes. */
 function line(points, i, color, max) {

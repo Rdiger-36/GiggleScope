@@ -183,7 +183,7 @@ main.addEventListener("input", e => {
   if (view === "settings" && e.target.dataset.color) {
     // Nothing is drawn again here, that would close the color picker
     e.target.nextElementSibling.hidden = false;
-    return setTileColor(e.target.dataset.color, e.target.value);
+    return setColor(e.target.dataset.color, e.target.value);
   }
   if (view === "settings" && e.target.matches(".yaml")) {
     dirty.set("+text", e.target.value);
@@ -191,7 +191,6 @@ main.addEventListener("input", e => {
   }
   if (view === "settings" && !e.target.form && (D?.fields[n] || D?.secrets[n]) && e.target.type !== "checkbox") {
     change(n, e.target.value.trim());
-    if (n === "TILE_LOOK") drawSettings(); // the default colors depend on it
   }
 });
 main.addEventListener("change", async e => {
@@ -376,8 +375,8 @@ main.addEventListener("click", e => {
     return drawSettings();
   }
   if (d.uncolor) {
-    setTileColor(d.uncolor, "");
-    b.previousElementSibling.value = tileColor(d.uncolor);
+    setColor(d.uncolor, "");
+    b.previousElementSibling.value = defaultColor(d.uncolor);
     b.hidden = true;
     return;
   }

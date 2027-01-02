@@ -3,6 +3,9 @@
 
 const charts = new Map();
 let chartNo = 0;
+const PAINTED = new Set(document.body.dataset.charts.split(" ")); // views whose charts have colors of their own
+/** The color of a value in the charts of the current view. */
+const ink = k => `var(--${PAINTED.has(view) ? k : k === "tx" || k === "write" ? "c2" : "c1"})`;
 /** Draws a chart. Each series is [values, color, name], a value is null where a sample is missing. */
 function chart(times, series, {max, fmt = pct, cls = "", fill = true, mini = false, gap = 45} = {}) {
   const id = "c" + ++chartNo,

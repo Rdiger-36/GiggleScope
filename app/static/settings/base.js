@@ -12,6 +12,7 @@ const TABS = {
   accounts: say("Accounts"),
   alerts: say("Alerts"),
   tile: say("Tile"),
+  colors: say("Colors"),
   general: say("General"),
   changes: say("Changes"),
   info: say("Info"),
@@ -20,7 +21,7 @@ const TABS = {
 const SAVED = say("Saved, enter again to replace");
 // The sections in the list on the left
 const SECTIONS = [
-  [say("Display"), ["views", "services", "tile"]],
+  [say("Display"), ["views", "services", "tile", "colors"]],
   [say("Messages"), ["alerts"]],
   [say("Access"), ["signin", "accounts", "account"]],
   [say("System"), ["general", "changes", "info"]],
@@ -231,45 +232,48 @@ const TILE = {
   alerts: [say("Alerts"), say("A line at the bottom as soon as there are any")],
 };
 
-// Graph: [dark, light], the same as in tile.css
-const TILE_COLORS = {
-  cpu: ["#338ced", "#257de0"],
-  mem: ["#d95fa0", "#b03083"],
-  gpu: ["#008f74", "#00a588"],
-  rx: ["#9a6ee8", "#7a4fd0"],
-  tx: ["#e76624", "#c8500f"],
+// Name: [dark, light, label, hint], the same colors as in tile.css and style.css
+const COLORS = {
+  accent: ["#338ced", "#257de0", say("Accent color"), say("Buttons, links, selection and bars on every page")],
+  cpu: ["#338ced", "#257de0", say("Processor"), ""],
+  mem: ["#d95fa0", "#b03083", say("Memory"), ""],
+  gpu: ["#008f74", "#00a588", say("Graphics card"), ""],
+  rx: ["#9a6ee8", "#7a4fd0", say("Receive"), ""],
+  tx: ["#e76624", "#c8500f", say("Send"), ""],
+  disk: ["#1f9fb8", "#0e8aa5", say("Disks"), say("Usage and reading")],
+  write: ["#e76624", "#c8500f", say("Disks: write"), say("In Performance and History")],
 };
-/** The default color of a chart in the look of the tile that is chosen now. */
-const tileColor = k => {
-  const look = listOf("TILE_LOOK")[0];
-  return TILE_COLORS[k][+(look === "light" || (look === "auto" && matchMedia("(prefers-color-scheme: light)").matches))];
+const COLORED = {
+  tile: [say("Tile"), say("The small page for dashboards")],
+  overview: [say("Overview"), say("The charts at the top")],
+  performance: [say("Performance"), say("All charts of this view")],
+  history: [say("History"), say("All charts of this view")],
 };
-/** The chosen colors as {chart: color}, without those at their default. */
-const tileColors = () => Object.fromEntries(listOf("TILE_COLORS").map(x => x.split("=").map(y => y.trim())));
-/** Notes the color of one chart, an empty one goes back to the default. */
-function setTileColor(k, color) {
-  const now = {...tileColors(), [k]: color};
+/** The default of a color, as this device shows it. */
+const defaultColor = k => COLORS[k][+matchMedia("(prefers-color-scheme: light)").matches];
+/** The chosen colors as {name: color}, without those at their default. */
+const chosenColors = () => Object.fromEntries(listOf("COLORS").map(x => x.split("=").map(y => y.trim())));
+/** Notes one color, an empty one goes back to the default. */
+function setColor(k, color) {
+  const now = {...chosenColors(), [k]: color};
   change(
-    "TILE_COLORS",
-    Object.keys(TILE_COLORS)
+    "COLORS",
+    Object.keys(COLORS)
       .filter(x => now[x])
       .map(x => x + "=" + now[x])
       .join(","),
   );
 }
-/** The choice of a color for every chart of the tile. */
-const colorFields = () => {
-  const now = tileColors(),
-    lock = D.fields.TILE_COLORS.locked;
-  return Object.keys(TILE_COLORS)
-    .map(k =>
-      line(
-        TILE[k][0],
-        `<span class="color"><input type="color" data-color="${k}" value="${safe(now[k] || tileColor(k))}" ${lock ? "disabled" : ""}><button type="button" class="mini" data-uncolor="${k}" ${now[k] && !lock ? "" : "hidden"}>${say("Default color")}</button></span>`,
-      ),
-    )
-    .join("");
-};
+/** A line to choose one color. */
+function colorField(k) {
+  const now = chosenColors()[k],
+    lock = D.fields.COLORS.locked;
+  return line(
+    COLORS[k][2],
+    `<span class="color"><input type="color" data-color="${k}" value="${safe(now || defaultColor(k))}" ${lock ? "disabled" : ""}><button type="button" class="mini" data-uncolor="${k}" ${now && !lock ? "" : "hidden"}>${say("Default color")}</button></span>`,
+    lock ? say("Set by {0} in the environment", "COLORS") : COLORS[k][3],
+  );
+}
 
 /** Settings that belong to a single view, shown below it. */
 const MORE = {

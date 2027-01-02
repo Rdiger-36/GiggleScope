@@ -115,19 +115,35 @@ def words(html):
     return re.sub(r"\[\[(.+?)\]\]", lambda m: lang if m[1] == "lang" else escape(texts.Text(m[1]).to(lang)), html)
 
 
+def style(tile=False):
+    """The chosen colors for the body of a page. They win over those of the style sheet, light and dark."""
+    out = {f"--{k}": c for k, c in config.COLORS.items() if k != "accent"}
+    if accent := config.COLORS.get("accent"):
+        rgb = [int(accent[i:i + 2], 16) for i in (1, 3, 5)]
+        r, g, b = (x / 3294.6 if x <= 10 else ((x / 255 + 0.055) / 1.055) ** 2.4 for x in rgb)
+        # Above this brightness dark text has more contrast than white text (WCAG)
+        light = 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.2
+        out |= {"--accent": accent, "--c1": accent, "--sel": accent + "22", "--heat": " ".join(map(str, rgb)), "--button": accent,
+                "--button2": "#" + "".join(f"{round(x * 0.86):02x}" for x in rgb), "--on": "#191919" if light else "#ffffff"}
+    if tile and "tile" not in config.COLORS_IN:
+        out |= {f"--{k}": "var(--c2)" if k == "tx" else "var(--c1)" for k in ("cpu", "mem", "gpu", "rx", "tx")}
+    return ";".join(f"{k}:{v}" for k, v in out.items())
+
+
 def page(html, user):
     """The page without the menu entries this user does not get to see. The script reads the rest from the body."""
     names = user.parts()
     keep = lambda m: m[0] if names & set(m[1].split()) else ""
     html = re.sub(r' *<(?:a|div)\b[^>]*data-needs="([^"]+)"[^>]*>.*?</(?:a|div)>\n', keep, html)
-    return html.replace("<body>", f'<body data-modules="{" ".join(sorted(names))}" data-role="{user.role}" data-way="{user.way}"{" data-mfa" if user.mfa else ""}>')
+    return html.replace("<body>", f'<body data-modules="{" ".join(sorted(names))}" data-role="{user.role}" data-way="{user.way}" data-charts="{" ".join(config.COLORS_IN)}"{" data-mfa" if user.mfa else ""}>')
 
 
 @app.get("/")
 def index(request: Request):
     """The page itself, or the sign-in for everybody else."""
     user = web.identify(request)
-    return Response(words(page(read("index.html").decode(), user) if user else read("login.html").decode()), media_type="text/html")
+    html = page(read("index.html").decode(), user) if user else read("login.html").decode()
+    return Response(words(html.replace("<body", f'<body style="{style()}"', 1)), media_type="text/html")
 
 
 @app.get("/kachel")   # the address before 0.2.0, dashboards may still use it
@@ -137,8 +153,8 @@ def tile(request: Request):
 
     A key stands behind the # of the address, which browsers never send. So with a key in use everybody gets the empty tile, without name and target, and its script asks for the values."""
     known = bool(web.identify(request))
-    facts = {"show": " ".join(config.TILE_SHOW), "look": config.TILE_LOOK, "colors": ",".join(f"{k}={c}" for k, c in config.TILE_COLORS.items()), **({"title": config.TILE_TITLE, "link": config.TILE_LINK} if known else {"guest": "1"})}
-    body = "<body" + "".join(f' data-{k}="{escape(v)}"' for k, v in facts.items()) + ">"
+    facts = {"show": " ".join(config.TILE_SHOW), "look": config.TILE_LOOK, **({"title": config.TILE_TITLE, "link": config.TILE_LINK} if known else {"guest": "1"})}
+    body = f'<body style="{style(tile=True)}"' + "".join(f' data-{k}="{escape(v)}"' for k, v in facts.items()) + ">"
     html = read("tile.html").decode().replace("<body>", body) if known or web.tile_key() else f'<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="/tile.css">{body}<p>[[Not signed in]]. <a href="/" target="_blank" rel="noopener">[[Open GiggleScope]]</a>'
     return Response(words(html), media_type="text/html", headers={"X-Embed": "1"})
 

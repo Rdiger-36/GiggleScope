@@ -70,6 +70,9 @@ VIEWS.history = () => {
       mx("rd", "wr"),
     ],
   ];
+  const own = {rx: "rx", tx: "tx", cpu: "cpu", mem: "mem", rd: "disk", wr: "write"};
+  /** The color of a series. Only the first one of the graphics card has a color of its own. */
+  const paint = (k, j) => (own[k] ? ink(own[k]) : j ? `var(--c${j + 1})` : ink("gpu"));
   const i = pinned ?? P.reduce((b, p, j) => (p.rx + p.tx > P[b].rx + P[b].tx ? j : b), 0),
     p = P[Math.min(i, P.length - 1)];
   const day = x =>
@@ -82,11 +85,11 @@ VIEWS.history = () => {
     `<div class="pad hist"><div style="display:grid;gap:14px">${G.map(
       ([n, ks, f, m]) =>
         `<div>${capt(
-          `<b style="color:var(--ink)">${n}</b> ${ks.length > 1 ? legend(ks.map(([, l], j) => [`var(--c${j + 1})`, l])) : ""}`,
+          `<b style="color:var(--ink)">${n}</b> ${ks.length > 1 ? legend(ks.map(([k, l], j) => [paint(k, j), l])) : ""}`,
           say("Scale up to") + " " + f(m),
         )}${chart(
           t,
-          ks.map(([k, l], j) => [c(k), `var(--c${j + 1})`, l]),
+          ks.map(([k, l], j) => [c(k), paint(k, j), l]),
           {max: m, fmt: f, cls: "big", gap},
         )}</div>`,
     ).join("")}${capt(day(t[0]), day(t.at(-1)))}</div>

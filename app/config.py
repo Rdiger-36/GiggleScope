@@ -12,7 +12,7 @@ import sys
 
 import texts
 
-VERSION = "0.2.4"
+VERSION = "0.2.5"
 BUILD = os.environ.get("GIGGLESCOPE_BUILD", "")   # set by the publish workflow, empty for an image somebody built
 
 
@@ -183,7 +183,9 @@ SETTINGS = {
     "TILE_LINK": (url, ""),
     "TILE_SHOW": (some("cpu", "mem", "gpu", "rx", "tx", "disks", "alerts"), "cpu,mem,gpu,rx,tx,disks,alerts"),
     "TILE_LOOK": (choice("dark", "light", "auto"), "dark"),
-    "TILE_COLORS": (colors("cpu", "mem", "gpu", "rx", "tx"), ""),
+    # Colors
+    "COLORS": (colors("accent", "cpu", "mem", "gpu", "rx", "tx", "disk", "write"), ""),
+    "COLORS_IN": (some("tile", "overview", "performance", "history"), "tile,overview,performance,history"),
     # Sign-in
     "LOGIN_WAYS": (some("local", "oidc", "proxy"), "local,oidc"),
     "SESSION_HOURS": (positive, "12"),

@@ -63,7 +63,7 @@ Mit einem anderen `CONTAINER_NAME` ändern sich die Namen in diesen Befehlen ent
 
 ## Kachel
 
-`/tile` ist eine kleine Ansicht für ein Dashboard. Unter Einstellungen, Kachel steht, wie man sie einbettet, dort lassen sich auch Inhalt, Überschrift, Adresse, Farben, auch die der einzelnen Graphen, und das Ziel eines Klicks einstellen. `?only=disks` am Ende der Adresse beschränkt sie auf die Füllstände, für eine zweite Kachel. Einbetten darf sie nur die Webseite in `EMBED_IN`, und sie verlangt dieselbe Anmeldung wie die Seite oder einen Schlüssel.
+`/tile` ist eine kleine Ansicht für ein Dashboard. Unter Einstellungen, Kachel steht, wie man sie einbettet, dort lassen sich auch Inhalt, Überschrift, Adresse, dunkles oder helles Aussehen und das Ziel eines Klicks einstellen. Die Farben kommen aus Einstellungen, Farben. `?only=disks` am Ende der Adresse beschränkt sie auf die Füllstände, für eine zweite Kachel. Einbetten darf sie nur die Webseite in `EMBED_IN`, und sie verlangt dieselbe Anmeldung wie die Seite oder einen Schlüssel.
 
 ### Zugriff mit Schlüssel
 

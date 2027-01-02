@@ -2,6 +2,19 @@
 
 Every 0.x version is a pre-release. The first stable version will be 1.0.0.
 
+Version 0.2.5
+
+Breaking:
+
+- `TILE_COLORS` is now called `COLORS`. Colors chosen on the settings page are taken over, only the environment has to be changed
+
+New:
+
+- Settings, Colors: an accent color for every page, and the colors of the charts, now also for disks
+- Overview, Performance and History use the colors of the charts as well. Settings, Colors chooses which views do
+
+---
+
 Version 0.2.4
 
 New:

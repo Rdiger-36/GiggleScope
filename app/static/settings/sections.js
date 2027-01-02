@@ -236,13 +236,24 @@ ${line(
       ["dark", say("Always dark")],
       ["light", say("Always light")],
       ["auto", say("Like the device")],
-    ])}</section>
-<section><h2>${say("Colors of the charts")}</h2><p class="muted">${
-      D.fields.TILE_COLORS.locked
-        ? say("Set by {0} in the environment", "TILE_COLORS")
-        : say("A color of your own applies to the dark and the light tile. The default colors have a shade for each.")
-    }</p>${colorFields()}</section>
+    ])}${jump("colors", say("Choose the colors of the charts"))}</section>
 <section><h2>${say("Preview")}</h2><p class="muted">${say("Shows what is saved.")}</p><iframe class="preview" src="${safe(path)}" title="${say("Preview of the tile")}"></iframe></section>`;
+  },
+  colors: () => {
+    const on = listOf("COLORS_IN"),
+      lock = D.fields.COLORS_IN.locked;
+    return `<section><h2>${say("Accent color")}</h2><p class="muted">${say(
+      "A color of your own applies to dark and light, the default colors have a shade for each. Very light or very dark ones are hard to read as links.",
+    )}</p>${colorField("accent")}</section>
+<section><h2>${say("Colors of the charts")}</h2>${Object.keys(COLORS)
+      .filter(k => k !== "accent")
+      .map(colorField)
+      .join("")}</section>
+<section><h2>${say("Where the charts have these colors")}</h2><p class="muted">${say(
+      "Without a check mark the charts there have the accent color, and orange for sending and writing.",
+    )}</p>${Object.entries(COLORED)
+      .map(([k, [n, t]]) => tick1(`data-list="COLORS_IN" value="${k}"`, n, t, on.includes(k), lock))
+      .join("")}</section>`;
   },
   general: () => {
     const lock = D.fields.MOUNTS.locked;

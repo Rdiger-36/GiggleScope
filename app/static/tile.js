@@ -24,17 +24,23 @@ const mbit = b => {
 const SET = document.body.dataset,
   asked = new URLSearchParams(location.search),
   // ?nur=speicher is the address from before 0.2.0
+  // Behind the # it stays out of the logs of every server
+  KEY = new URLSearchParams(location.hash.slice(1)).get("key") || "",
   shown = asked.get("only") === "disks" || asked.get("nur") === "speicher" ? ["disks"] : SET.show.split(" ");
 const onlyDisks = !["cpu", "mem", "gpu", "rx", "tx"].some(k => shown.includes(k));
 $("#load").hidden = onlyDisks;
 $("#disks").hidden = !shown.includes("disks");
-$("#name").textContent = SET.title;
-$("#name").hidden = !SET.title;
-if (SET.title) document.title = SET.title;
-if (SET.link) {
-  $("#all").href = SET.link;
-  $("#all").removeAttribute("aria-label");
+/** Shows name and target. With a key they only arrive together with the values. */
+function head(title, link) {
+  $("#name").textContent = title || "";
+  $("#name").hidden = !title;
+  if (title) document.title = title;
+  if (link) {
+    $("#all").href = link;
+    $("#all").removeAttribute("aria-label");
+  }
 }
+head(SET.title, SET.link);
 
 /** A small chart without axes. */
 function line(points, i, color, max) {
@@ -53,6 +59,7 @@ function note(html) {
 }
 /** Draws the tile. */
 function draw(d) {
+  head(d.title, d.link);
   const p = d.points,
     s = d.spec,
     tile = (name, val, subs, svg) =>
@@ -113,24 +120,36 @@ function draw(d) {
     )
     .join("");
   const warn = shown.includes("alerts") && d.alerts;
-  if (!SET.link) $("#all").href = warn ? "/#health" : "/";
+  if (!d.link) $("#all").href = warn ? "/#health" : "/";
   note(warn ? (d.alerts === 1 ? say("1 alert in GiggleScope") : say("{0} alerts in GiggleScope", d.alerts)) : "");
+}
+/** Shows only a message instead of values. */
+function only(text) {
+  $("#all").hidden = true;
+  note(text);
 }
 /** Fetches new values and plans the next pass. */
 async function tick() {
+  let wait = onlyDisks ? 30000 : 2000;
   if (!document.hidden)
     try {
-      const r = await fetch("/api/tile", {redirect: "manual"});
+      const r = await fetch("/api/tile", {redirect: "manual", headers: KEY ? {Authorization: "Bearer " + KEY} : {}});
+      const refused = r.type === "opaqueredirect" || r.status === 401;
       // Expired: reload, then the reverse proxy can answer with its sign-in page
-      if (r.type === "opaqueredirect" || r.status === 401) return location.reload();
-      if (r.status === 403) note(say("No access with this account"));
+      if (refused && !KEY) return location.reload();
+      if (refused) {
+        only(say("The key was not accepted. Either it is outdated, or the reverse proxy asks for a sign-in."));
+        wait = 60000; // some proxies ban addresses after many refused requests
+      } else if (r.status === 403) note(say("No access with this account"));
       else {
         const d = await r.json();
+        $("#all").hidden = false;
         if (d.fs) draw(d);
       }
     } catch {
       note(say("No connection to GiggleScope"));
     }
-  setTimeout(tick, onlyDisks ? 30000 : 2000);
+  setTimeout(tick, wait);
 }
-tick();
+if (SET.guest && !KEY) only(`${say("Not signed in")}. <a href="/" target="_blank" rel="noopener">${say("Open GiggleScope")}</a>`);
+else tick();

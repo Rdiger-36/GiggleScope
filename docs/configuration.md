@@ -27,11 +27,11 @@ The page follows the language of the browser: German if the browser asks for it,
 
 ## Tile
 
-A small page for a dashboard. Settings, Tile shows its address, a preview and the HTML to embed it.
+A small page for a dashboard. Settings, Tile shows its address, a preview and the HTML to embed it. There you can also create a key for dashboards without a sign-in, see [views.md](views.md#access-with-a-key).
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `EMBED_IN` | empty | The one website that may embed the tile `/tile`. Browsers send the sign-in along only if both share a domain, such as `dashboard.example.com` and `gigglescope.example.com`. |
+| `EMBED_IN` | empty | The one website that may embed the tile `/tile`. Without a key, browsers send the sign-in along only if both share a domain, such as `dashboard.example.com` and `gigglescope.example.com`. |
 | `TILE_PATH` | `tile` | Last part of its address: lowercase letters, digits and hyphens. `/tile` keeps working as well. |
 | `TILE_TITLE` | empty | Heading in the tile. |
 | `TILE_LINK` | empty | Address a click opens. While empty, GiggleScope itself. |

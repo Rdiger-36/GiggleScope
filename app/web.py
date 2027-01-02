@@ -1,5 +1,6 @@
 """Everything between a request and an answer: who is asking, what they may do, protective headers and limits."""
 import dataclasses
+import hmac
 import ipaddress
 import os
 import re
@@ -12,7 +13,7 @@ import config
 import engines
 import modules
 import texts
-from accounts import Accounts, Limiter, Refused
+from accounts import Accounts, Limiter, Refused, digest
 from store import Store
 from texts import Text
 
@@ -20,6 +21,7 @@ LARGEST = 256 * 1024   # only a copy of the settings with many descriptions come
 CSP = "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; frame-ancestors 'self'; base-uri 'none'; form-action 'self'; object-src 'none'"
 ADMIN_ONLY = {"logs", "visits", "terminal"}   # parts hidden from accounts that may only look
 FACTOR = {"logs", "terminal"}                 # parts that also ask for a second factor
+TILE_KEY = "TILE_KEY_HASH"                    # where the database keeps the digest of the key for the tile
 
 store = Store(config.DATA_DIR, config.secret("SECRET_KEY"))
 accounts = Accounts(store, config.SESSION_HOURS)
@@ -121,6 +123,22 @@ def signed_in(request: Request):
     if not (user := identify(request)):
         raise HTTPException(401, Text("Not signed in"))
     return user
+
+
+def tile_key():
+    """The digest of the key for the tile, empty if there is none."""
+    row = store.row("SELECT value FROM settings WHERE name = ?", TILE_KEY)
+    return row["value"] if row else ""
+
+
+def tile_reader(request: Request):
+    """Lets signed-in users pass and whoever sends the key for the tile. Only for the values of the tile.
+
+    Wrong keys are not counted: 256 random bits cannot be guessed, and an outdated dashboard would lock out everybody behind its address."""
+    way, _, key = request.headers.get("authorization", "").partition(" ")
+    known = tile_key()
+    if not (known and way.lower() == "bearer" and hmac.compare_digest(digest(key.strip()), known)):
+        signed_in(request)
 
 
 def admin(user: User = Depends(signed_in)):

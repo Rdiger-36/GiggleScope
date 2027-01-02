@@ -186,6 +186,23 @@ const CHANNEL = {
 /** A text to copy with its button. */
 const copyBox = text =>
   `<div class="copy"><pre class="codes">${safe(text)}</pre><button type="button" class="mini" data-copy>${say("Copy")}</button></div>`;
+/** [address, HTML] of the tile, with a key behind the # if there is one. */
+function tileLinks(key = "") {
+  const url =
+    (D.fields.PUBLIC_URL.value || location.origin).replace(/\/$/, "") +
+    "/" +
+    (D.fields.TILE_PATH.value || D.fields.TILE_PATH.default) +
+    (key && "#key=" + key);
+  return [
+    url,
+    `<iframe src="${url}" title="${safe(D.fields.TILE_TITLE.value || "GiggleScope")}" style="width:100%;height:420px;border:0"></iframe>`,
+  ];
+}
+/** The new key for the tile, shown exactly once. */
+const tileKeyBox = key => {
+  const [address, frame] = tileLinks(key);
+  return `<p>${say("This key is shown only now.")}</p><h3>${say("Key")}</h3>${copyBox(key)}<h3>${say("Address")}</h3>${copyBox(address)}<h3>${say("As HTML")}</h3>${copyBox(frame)}<p>${say("Whoever can open the dashboard can also read a key in the address of the tile.")}</p>`;
+};
 /** How to get the container of the terminal. GiggleScope cannot start it, it only reads. */
 const TERMINAL = `<section><h2>${say("Set up the terminal")}</h2><p class="muted">${say(
   "The terminal runs in a container of its own and signs in to the server through SSH. GiggleScope itself may not start anything, so you add it once on the server.",

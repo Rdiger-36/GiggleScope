@@ -63,6 +63,47 @@ With another `CONTAINER_NAME`, the names in these commands change accordingly.
 
 ## Tile
 
-`/tile` is a small view for a dashboard. Settings, Tile explains how to embed it and sets its content, heading, address, colors and what a click opens. `?only=disks` at the end of the address reduces it to the fill levels, for a second tile. Only the website in `EMBED_IN` may embed it, and it requires the same sign-in as the page.
+`/tile` is a small view for a dashboard. Settings, Tile explains how to embed it and sets its content, heading, address, colors and what a click opens. `?only=disks` at the end of the address reduces it to the fill levels, for a second tile. Only the website in `EMBED_IN` may embed it, and it requires the same sign-in as the page or a key.
+
+### Access with a key
+
+Settings, Tile creates a key for dashboards that have no sign-in of GiggleScope. This needs a second factor. The key is shown once and only its digest is stored. It opens the values of the tile and nothing else: load, network, temperature, file systems, number of alerts, name and target of the tile. A new key replaces the old one at once.
+
+- **As an embedded page:** `https://gigglescope.example.com/tile#key=KEY`. This also works if dashboard and GiggleScope have different domains. `EMBED_IN` is still needed. The part after `#` never reaches a server or its log, but whoever can open the dashboard can read it. With `?only=disks` the key comes last: `/tile?only=disks#key=KEY`.
+- **As an interface:** `/api/tile` answers with JSON. The dashboard sends the key as a header, so it stays on the server if the dashboard asks from there:
+
+```bash
+curl -H "Authorization: Bearer KEY" https://gigglescope.example.com/api/tile
+```
+
+`cpu`, `mem` and `gpu` are percentages, `rx` and `tx` bytes per second, `temp` is in °C. `fs` lists the file systems with `name`, `pct`, `free` and `total`, `alerts` is the number of alerts and `points` the course of the last five minutes. An example for Homepage:
+
+```yaml
+- GiggleScope:
+    widget:
+      type: customapi
+      url: https://gigglescope.example.com/api/tile
+      headers:
+        Authorization: Bearer KEY
+      mappings:
+        - {field: cpu, label: CPU, format: percent}
+        - {field: mem, label: RAM, format: percent}
+        - {field: alerts, label: Alerts, format: number}
+```
+
+If the reverse proxy itself asks for a sign-in, for example with Authelia, it refuses the request before GiggleScope sees the key. Then these addresses need an exception. In Authelia it has to stand above the rule for the rest of the domain:
+
+```yaml
+access_control:
+  rules:
+    - domain: gigglescope.example.com
+      policy: bypass
+      resources:
+        - '^/api/tile$'
+        # Only for the embedded page
+        - '^/(tile|tile\.css|tile\.js|lang\.js)([?].*)?$'
+```
+
+GiggleScope still checks the key or the sign-in at these addresses. With another `TILE_PATH`, its name belongs into the list as well. Signed in through the headers of the proxy, the tile no longer gets them at these addresses and then always needs the key. A dashboard on the same server can also ask GiggleScope directly, without the proxy. The name or address it uses has to be in `ALLOWED_HOSTS`.
 
 A login page usually refuses to be embedded. [examples/bunkerweb-tile-login.conf](examples/bunkerweb-tile-login.conf) shows how BunkerWeb can answer with a sign-in button instead.

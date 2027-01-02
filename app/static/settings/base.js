@@ -231,7 +231,7 @@ const TILE = {
   alerts: [say("Alerts"), say("A line at the bottom as soon as there are any")],
 };
 
-// Graph: [dark, light], the same as in tile.css
+// Graph: [dark, light], the same as in tile.css and style.css
 const TILE_COLORS = {
   cpu: ["#338ced", "#257de0"],
   mem: ["#d95fa0", "#b03083"],

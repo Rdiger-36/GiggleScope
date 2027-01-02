@@ -63,7 +63,7 @@ With another `CONTAINER_NAME`, the names in these commands change accordingly.
 
 ## Tile
 
-`/tile` is a small view for a dashboard. Settings, Tile explains how to embed it and sets its content, heading, address, colors, also of each chart, and what a click opens. `?only=disks` at the end of the address reduces it to the fill levels, for a second tile. Only the website in `EMBED_IN` may embed it, and it requires the same sign-in as the page or a key.
+`/tile` is a small view for a dashboard. Settings, Tile explains how to embed it and sets its content, heading, address, colors, also of each chart, and what a click opens. The colors of the charts apply to the overview as well. `?only=disks` at the end of the address reduces it to the fill levels, for a second tile. Only the website in `EMBED_IN` may embed it, and it requires the same sign-in as the page or a key.
 
 ### Access with a key
 

@@ -121,7 +121,7 @@ VIEWS.overview = () => {
      say("Processor"),
      pct(h.cpu),
      `${say("Load {0} · {1} °C", de(h.load[0], 1), h.temps.CPU ?? "?")}`,
-     [[col("cpu"), "var(--c1)", ""]],
+     [[col("cpu"), "var(--cpu)", ""]],
      {max: 100},
    )}
    ${tile(
@@ -129,7 +129,7 @@ VIEWS.overview = () => {
      say("Memory"),
      pct((100 * h.mem.used) / h.mem.total),
      `${say("{0} of {1}", bytes(h.mem.used), bytes(h.mem.total))}`,
-     [[col("mem"), "var(--c1)", ""]],
+     [[col("mem"), "var(--mem)", ""]],
      {max: 100},
    )}
    ${
@@ -146,12 +146,12 @@ VIEWS.overview = () => {
                : g.video
                  ? say("Video {0} · 3D {1}", pct(g.vid), pct(g.util))
                  : say("Encoder {0} · Decoder {1}", pct(g.enc), pct(g.dec)),
-           [[ring.map(p => Math.max(p.gpu, p.enc, p.dec, p.vid)), "var(--c1)", ""]],
+           [[ring.map(p => Math.max(p.gpu, p.enc, p.dec, p.vid)), "var(--gpu)", ""]],
            {max: 100},
          )
    }
-   ${tile("net", say("Network: receive"), mbit(h.rx), most("rx"), [[col("rx"), "var(--c1)", ""]])}
-   ${tile("net", say("Network: send"), mbit(h.tx), most("tx"), [[col("tx"), "var(--c2)", ""]])}
+   ${tile("net", say("Network: receive"), mbit(h.rx), most("rx"), [[col("rx"), "var(--rx)", ""]])}
+   ${tile("net", say("Network: send"), mbit(h.tx), most("tx"), [[col("tx"), "var(--tx)", ""]])}
    ${tile("disk", say("Disks"), pct(h.busy), `${say("read {0} · write {1}", rate(h.rd), rate(h.wr))}`, [[col("busy"), "var(--c1)", ""]], {
      max: 100,
    })}

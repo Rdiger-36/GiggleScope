@@ -2,6 +2,14 @@
 
 Every 0.x version is a pre-release. The first stable version will be 1.0.0.
 
+Version 0.2.5
+
+Changed:
+
+- The charts of the overview have the same colors as those of the tile, also the ones chosen in Settings, Tile or `TILE_COLORS`
+
+---
+
 Version 0.2.4
 
 New:

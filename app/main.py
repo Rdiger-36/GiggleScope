@@ -115,12 +115,17 @@ def words(html):
     return re.sub(r"\[\[(.+?)\]\]", lambda m: lang if m[1] == "lang" else escape(texts.Text(m[1]).to(lang)), html)
 
 
+def colors():
+    """The chosen colors of the charts for tile and overview, as name=color."""
+    return ",".join(f"{k}={c}" for k, c in config.TILE_COLORS.items())
+
+
 def page(html, user):
     """The page without the menu entries this user does not get to see. The script reads the rest from the body."""
     names = user.parts()
     keep = lambda m: m[0] if names & set(m[1].split()) else ""
     html = re.sub(r' *<(?:a|div)\b[^>]*data-needs="([^"]+)"[^>]*>.*?</(?:a|div)>\n', keep, html)
-    return html.replace("<body>", f'<body data-modules="{" ".join(sorted(names))}" data-role="{user.role}" data-way="{user.way}"{" data-mfa" if user.mfa else ""}>')
+    return html.replace("<body>", f'<body data-modules="{" ".join(sorted(names))}" data-role="{user.role}" data-way="{user.way}" data-colors="{colors()}"{" data-mfa" if user.mfa else ""}>')
 
 
 @app.get("/")
@@ -137,7 +142,7 @@ def tile(request: Request):
 
     A key stands behind the # of the address, which browsers never send. So with a key in use everybody gets the empty tile, without name and target, and its script asks for the values."""
     known = bool(web.identify(request))
-    facts = {"show": " ".join(config.TILE_SHOW), "look": config.TILE_LOOK, "colors": ",".join(f"{k}={c}" for k, c in config.TILE_COLORS.items()), **({"title": config.TILE_TITLE, "link": config.TILE_LINK} if known else {"guest": "1"})}
+    facts = {"show": " ".join(config.TILE_SHOW), "look": config.TILE_LOOK, "colors": colors(), **({"title": config.TILE_TITLE, "link": config.TILE_LINK} if known else {"guest": "1"})}
     body = "<body" + "".join(f' data-{k}="{escape(v)}"' for k, v in facts.items()) + ">"
     html = read("tile.html").decode().replace("<body>", body) if known or web.tile_key() else f'<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="/tile.css">{body}<p>[[Not signed in]]. <a href="/" target="_blank" rel="noopener">[[Open GiggleScope]]</a>'
     return Response(words(html), media_type="text/html", headers={"X-Embed": "1"})

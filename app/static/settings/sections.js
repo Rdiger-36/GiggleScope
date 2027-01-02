@@ -240,7 +240,7 @@ ${line(
 <section><h2>${say("Colors of the charts")}</h2><p class="muted">${
       D.fields.TILE_COLORS.locked
         ? say("Set by {0} in the environment", "TILE_COLORS")
-        : say("A color of your own applies to the dark and the light tile. The default colors have a shade for each.")
+        : say("For the tile and the overview. A color of your own applies to dark and light, the default colors have a shade for each.")
     }</p>${colorFields()}</section>
 <section><h2>${say("Preview")}</h2><p class="muted">${say("Shows what is saved.")}</p><iframe class="preview" src="${safe(path)}" title="${say("Preview of the tile")}"></iframe></section>`;
   },

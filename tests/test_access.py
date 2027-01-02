@@ -170,12 +170,14 @@ class Tile(unittest.TestCase):
             with self.assertRaises(ValueError, msg=bad):
                 parse(bad)
         with mock.patch.object(config, "PROXY_CONTAINER", "proxy"), mock.patch.object(config, "TILE_COLORS", {"cpu": "#aabbcc", "tx": "#001122"}):
-            self.assertIn('data-colors="cpu=#aabbcc,tx=#001122"', Browser().ask("GET", "/tile", **ADMIN)[1])
+            for path in ("/tile", "/"):
+                self.assertIn('data-colors="cpu=#aabbcc,tx=#001122"', Browser().ask("GET", path, **ADMIN)[1], path)
 
     def test_settings_know_the_default_colors(self):
-        css, js = (server.main.read(n).decode() for n in ("tile.css", "settings/base.js"))
+        css, page, js = (server.main.read(n).decode() for n in ("tile.css", "style.css", "settings/base.js"))
         for name, dark, light in re.findall(r'^  (\w+): \["(#\w{6})", "(#\w{6})"\],$', js, re.M):
             self.assertEqual(re.findall(rf"--{name}:(#\w{{6}})", css), [dark, light, light], name)
+            self.assertEqual(re.findall(rf"--{name}:(#\w{{6}})", page), [light, dark], name)
         self.assertEqual(len(re.findall(r'^  (\w+): \["#', js, re.M)), 5)
 
     def test_address(self):

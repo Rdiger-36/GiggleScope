@@ -12,7 +12,7 @@ import sys
 
 import texts
 
-VERSION = "0.2.4"
+VERSION = "0.2.5"
 BUILD = os.environ.get("GIGGLESCOPE_BUILD", "")   # set by the publish workflow, empty for an image somebody built
 
 

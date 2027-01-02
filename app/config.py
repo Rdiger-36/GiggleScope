@@ -12,7 +12,7 @@ import sys
 
 import texts
 
-VERSION = "0.2.3"
+VERSION = "0.2.4"
 BUILD = os.environ.get("GIGGLESCOPE_BUILD", "")   # set by the publish workflow, empty for an image somebody built
 
 
@@ -118,6 +118,19 @@ def pairs(v):
     return out
 
 
+def colors(*names):
+    """A parser for name=#rrggbb. The values end up in a style, so nothing else may pass."""
+    def parse(v):
+        """{name: color}."""
+        out = {}
+        for k, c in pairs(v):
+            if k not in names or not re.fullmatch(r"#[0-9a-fA-F]{6}", c):
+                raise ValueError(f"expected a color such as {names[0]}=#338ced. Possible are {', '.join(names)}")
+            out[k] = c.lower()
+        return out
+    return parse
+
+
 def ports(v):
     """Port numbers with the name to show for them."""
     return {port(k): name for k, name in pairs(v)}
@@ -170,6 +183,7 @@ SETTINGS = {
     "TILE_LINK": (url, ""),
     "TILE_SHOW": (some("cpu", "mem", "gpu", "rx", "tx", "disks", "alerts"), "cpu,mem,gpu,rx,tx,disks,alerts"),
     "TILE_LOOK": (choice("dark", "light", "auto"), "dark"),
+    "TILE_COLORS": (colors("cpu", "mem", "gpu", "rx", "tx"), ""),
     # Sign-in
     "LOGIN_WAYS": (some("local", "oidc", "proxy"), "local,oidc"),
     "SESSION_HOURS": (positive, "12"),
